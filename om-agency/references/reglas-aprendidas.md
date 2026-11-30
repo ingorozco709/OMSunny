@@ -1286,3 +1286,17 @@ Reportes Operativos Periódicos.
 **Efecto (ventana del 27-nov 07:00):** generación 818 kWh = 94 % de la meta de noviembre (868 kWh); yield 1061 frente a un patrón del mes de 1126 = 94 %; sistemas con producción baja: 25 (con el patrón anual eran 31). En los últimos 15 días el portafolio generó entre 653 y 920 kWh/día: con la meta de noviembre, mediana del 96 % (12 de 15 días al 90 % o más); con el patrón anual (966) era 86 % (5 de 15).
 
 **Dónde está el código:** `FACTOR_MES`, `patron_ventana` y `YIELD_PATRON` en `reporte-diario/reporte_diario.py`; `METAS`, `meses_v`, `pv_pat` y `meta_gen_dia` en `generar()` de `reporte-diario/reporte_html.py`.
+
+## 2026-11-30 — El reporte diario ya no lleva la hora de generación (a pedido del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (30-nov):** «Por favor elimina esto del reporte "Generado 06:52"».
+
+**Qué la originó:** la línea de datos del encabezado del reporte diario terminaba en «Generado 06:52», la hora a la que corrió la rutina (antes del corte de las 07:00).
+
+**Regla:** el encabezado del reporte diario no lleva la hora de generación. Esto reemplaza lo que decían las entradas del 7 y el 8 de octubre (la hora de generación se conservaba en la línea de datos del encabezado). El título de la página y el título principal siguen sin hora, y la hora del corte del reporte (la de la ventana, 07:00) sigue en el título de la gráfica de baterías. El reporte de interrupciones bajo demanda (`--solo-interrupciones`) conserva su «Generado HH:MM»: el usuario pidió quitarlo solo del reporte diario.
+
+**Cómo se aplicó:** se quitó `<span>Generado …</span>` de la línea de datos del encabezado del reporte diario. El reporte del 30-nov se republicó sin esa línea, con los mismos datos de las 06:52. En la rutina diaria, ya no se espera «Generado HH:MM» en el encabezado: si aparece, es un error del generador.
+
+**Dónde está el código:** plantilla `pagina` del reporte diario en `generar()` de `reporte-diario/reporte_html.py` (la del reporte de interrupciones no cambia).

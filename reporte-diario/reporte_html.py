@@ -1365,7 +1365,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
   <div class="kick">{rot_kick} · {len(ciudades)} ciudades · {n_sys} sistemas</div>
   <h1>{rot_h1}</h1>
   <div class="status {estado_cls}"><i></i>{esc(estado_txt)}</div>
-  <div class="meta"><span>{esc(h_ini)} a {esc(h_fin)} (UTC−5)</span><span>{horas:.0f} h de operación</span><span>Fuente: telemetría cruda de Metrum</span><span>Generado {gen.strftime('%H:%M')}</span></div>
+  <div class="meta"><span>{esc(h_ini)} a {esc(h_fin)} (UTC−5)</span><span>{horas:.0f} h de operación</span><span>Fuente: telemetría cruda de Metrum</span></div>
 </header>
 
 {bloque_medidores}
