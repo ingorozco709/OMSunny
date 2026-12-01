@@ -240,12 +240,16 @@ def kwp_de(s):
     """kWp (pico DC) de un sistema según el registro `potencia_instalada.json`, o None si la casa no está en el registro (casa nueva).
     El registro se busca por el nombre de la casa en Metrum (`casa_md`). Si el mismo nombre existe en otra ciudad (hoy «Casa 63», en Cali y en Barranquilla), la clave del registro lleva la ciudad,
     p. ej. "casa 63 (cali)" y "casa 63 (barranquilla)": en ese caso se busca primero «nombre (ciudad)» y, si el nombre tiene claves con ciudad, el nombre solo ya no vale para las demás ciudades
-    (una casa nueva del mismo nombre en otra ciudad no hereda el kWp de la registrada ni se confunde con una casa en operación)."""
+    (una casa nueva del mismo nombre en otra ciudad no hereda el kWp de la registrada ni se confunde con una casa en operación).
+    Aunque el registro tenga el nombre solo (sin ciudad), si el mismo nombre existe en Metrum en más de una ciudad, esa clave vale solo para la primera ciudad (la que conserva el nombre en el
+    reporte; ver `construir_sistemas`): la casa del mismo nombre en otra ciudad es una casa nueva y no entra al reporte hasta que el usuario lo pida (caso de la Casa 2 de Barranquilla, 1-dic)."""
     nombre = s.get("casa_md", s["casa"]).strip().lower()
     con_ciudad = f"{nombre} ({s['ciudad'].strip().lower()})"
     if con_ciudad in KWP:
         return KWP[con_ciudad]
     if any(k.startswith(nombre + " (") for k in KWP):
+        return None
+    if s.get("nombre_repetido") and not s.get("primera_ciudad"):
         return None
     return KWP.get(nombre)
 
@@ -315,7 +319,11 @@ def construir_sistemas(devs, attrs):
         s["casa_md"] = s["casa"]
         por_nombre.setdefault(s["casa"].strip().lower(), []).append(k)
     for ks in por_nombre.values():
-        for k in sorted(ks, key=lambda k: ordenar_ciudad(k[0]))[1:]:
+        orden = sorted(ks, key=lambda k: ordenar_ciudad(k[0]))
+        for k in orden:
+            SYS[k]["nombre_repetido"] = len(orden) > 1          # el mismo nombre de Metrum existe en más de una ciudad
+            SYS[k]["primera_ciudad"] = k == orden[0]            # la que conserva el nombre: a ella pertenece la clave del registro sin ciudad (ver `kwp_de`)
+        for k in orden[1:]:
             SYS[k]["casa"] = f'{SYS[k]["casa"]} {ABREV_CIUDAD.get(k[0], k[0][:3])}'
     return SYS
 
@@ -778,14 +786,16 @@ def main():
     EVENTOS_DESCARTADOS.clear()
     EXCLUIDOS.clear()
     SOLO_BAT = []
+    claves_fuera = []                     # claves de SYS (ciudad, nombre de Metrum) de lo que se deja fuera: el nombre del reporte puede llevar el sufijo de la ciudad («Casa 2 BAQ») y ya no es la clave
     for k in sorted(SYS, key=lambda k: (ordenar_ciudad(k[0]), num_casa(k[1]))):
         m = motivo_exclusion(SYS[k], HPD, h0, dias[-1][1], manual_ex, manual_in, fuera)
         if m:
             EXCLUIDOS.append((k[0], SYS[k]["casa"], m))
+            claves_fuera.append(k)
             if m not in ("piloto", MOTIVO_FUERA, MOTIVO_NUEVA):
                 SOLO_BAT.append(SYS[k])
-    for ciudad, casa, _ in EXCLUIDOS:
-        del SYS[(ciudad, casa)]
+    for k in claves_fuera:
+        del SYS[k]
     # telemetría
     IK = "invrun,invstate,voltGridA,voltGridB,voltGridC,BattSOC,BattPower,energyPD,activityState,event"
     MR = "event,voltageA,activityState,FlagStaProf,energyAE,energyAI,powerAI"

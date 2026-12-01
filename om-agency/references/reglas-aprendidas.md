@@ -1300,3 +1300,24 @@ Reportes Operativos Periódicos.
 **Cómo se aplicó:** se quitó `<span>Generado …</span>` de la línea de datos del encabezado del reporte diario. El reporte del 30-nov se republicó sin esa línea, con los mismos datos de las 06:52. En la rutina diaria, ya no se espera «Generado HH:MM» en el encabezado: si aparece, es un error del generador.
 
 **Dónde está el código:** plantilla `pagina` del reporte diario en `generar()` de `reporte-diario/reporte_html.py` (la del reporte de interrupciones no cambia).
+
+## 2026-12-01 — La Casa 2 de Barranquilla (nueva) queda fuera del reporte; una casa nueva de nombre repetido no hereda el kWp de otra ciudad (a pedido del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (1-dic):** «ya estoy cansado de decirte que cuando veas una casa nueva no la incluyas en el reporte hasta que yo te lo pida, porq esas casas que energizan deben pasar primero por un periodo de pruebas». Confirma por tercera vez la regla del 2026-10-20 (ya repetida el 13 y el 15-nov): las casas nuevas no entran al reporte hasta que el usuario lo pida.
+
+**Qué la originó:** el reporte de las 06:51 del 1-dic salió con 53 sistemas en vez de 52. La sobrante era la «Casa 2 BAQ» (Las Palmeras, Barranquilla), una casa nueva con el mismo nombre que la Casa 2 de Cali (Reservas de Pance, 7,14 kWp). El registro `potencia_instalada.json` tenía la clave `casa 2` sin ciudad, y `kwp_de` solo protegía a los nombres repetidos que ya tenían claves con ciudad (`casa 63 (cali)`), así que la de Barranquilla heredó los 7,14 kWp de la de Cali, no salió como casa nueva y entró al reporte (batería, exportación, un corte de 9 min 53 s y la meta de generación del portafolio, 890 kWh en vez de 868). La rutina decía «avísalo al final y no la excluyas tú» y se publicó así.
+
+**Regla:** una casa nueva (la que Metrum tiene y no está en el registro de las casas en operación) no entra al reporte hasta que el usuario lo pida, y eso incluye a la que repite el nombre de una casa de otra ciudad. Si en el resumen aparece una casa que no se conoce (`sistemas` mayor que 52), es una casa nueva: no se deja en el reporte publicado. Se le avisa al usuario.
+
+**Cómo se aplicó:**
+- `potencia_instalada.json`: la clave `casa 2` pasa a `casa 2 (cali)`, como se hizo con la Casa 63 el 15-nov.
+- `construir_sistemas` (`reporte_diario.py`) marca cada sistema con `nombre_repetido` (el nombre de Metrum existe en más de una ciudad) y `primera_ciudad` (la que conserva el nombre en el reporte), y `kwp_de` devuelve `None` para la casa de nombre repetido que no es de la primera ciudad aunque el registro tenga el nombre solo. Así, ninguna casa nueva de nombre repetido hereda un kWp ajeno: sale con `MOTIVO_NUEVA`, sin tener que acordarse de poner la ciudad en el registro.
+- Error que salió a la luz: `main()` sacaba de `SYS` las casas excluidas con su nombre del reporte (`del SYS[(ciudad, casa)]`), pero la clave de `SYS` es el nombre de Metrum; con una casa excluida de nombre repetido («Casa 2 BAQ») daba `KeyError`. Ahora borra por la clave original (`claves_fuera`).
+- Prueba sin red (`kwp_de`, `construir_sistemas` y `motivo_exclusion` con casas de mentira) y corrida real con la ventana del 30-nov 07:00 al 1-dic 07:00.
+- Para incluir la Casa 2 de Barranquilla cuando el usuario lo pida: agregar `"casa 2 (barranquilla)": kWp` al registro, o `"Casa 2 (Barranquilla)"` a `"incluir"` si aún no hay kWp.
+
+**Efecto (ventana del 1-dic 07:00):** `sistemas` 53 → 52; `solo_baterias` vacío; `excluidos` trae los dos pilotos y las Casas 2 BAQ, 6, 230 y 300 («casa nueva en pruebas y estabilización»); cortes de 2 min o más 2 → 1 (solo la Casa 18PR, Cali); meta de generación del portafolio 890 → 868 kWh; exportación 1,0 → 0,6 kWh (la Casa 2 BAQ encabezaba el ranking con 0,4). El reporte publicado se reemplazó por la versión sin la casa.
+
+**Dónde está el código:** `kwp_de` y `construir_sistemas` en `reporte-diario/reporte_diario.py`; `claves_fuera` en `main()`; registro en `reporte-diario/potencia_instalada.json`.
