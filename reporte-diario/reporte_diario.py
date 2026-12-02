@@ -32,7 +32,7 @@ BATERIA_LLENA_SOC = 99                # % de SOC con el que se considera la bate
 LLENO_TARDE_H = 16                    # hora local: batería llena entre LLENO_ANTES_H y esta hora = "producción limitada en la tarde"; después ya casi no hay sol que limitar
 LLENO_ANTES_H = 12                   # hora local: batería llena antes de esta hora = "producción limitada" (con la batería llena la producción se limita al consumo)
 CONSUMO_BAJO = 0.75                  # consumo del día por debajo de esta fracción del habitual de la casa (mediana de sus días previos) = "bajo consumo"
-MIN_INTERRUPCION_S = 0               # s: solo entran al reporte los cortes de red de esta duración o más (un corte en curso siempre entra, aún no se sabe cuánto va a durar); main() lo fija: 120 s (2 min) en el reporte diario (instrucción del usuario, 26-nov) y 0 en el reporte de interrupciones (--solo-interrupciones) salvo que se pida con --min-interrupcion
+MIN_INTERRUPCION_S = 0               # s: solo entran al reporte los cortes de red de esta duración o más (un corte en curso siempre entra, aún no se sabe cuánto va a durar); por defecto 0 (todos los cortes), en el reporte diario (instrucción del usuario, 2-dic; del 26-nov al 2-dic fue 120 s) y en el de interrupciones (--solo-interrupciones); main() lo cambia solo con --min-interrupcion
 
 # Factor mensual del yield patrón (instrucción del usuario, 27-nov: «no todos los meses es la misma generación»): irradiación horizontal media del mes ÷ la media del año, por región,
 # ponderada por los días de cada mes (el promedio del año es 1 y la meta anual no cambia). Es el promedio de PVGIS-NSRDB (2005-2015) y NASA POWER (climatología) de cada ciudad;
@@ -739,11 +739,11 @@ def main():
                     help="reporte exclusivo de interrupciones: desde las 00:00 del día de --fin (o de ahora) hasta la hora de corte")
     ap.add_argument("--zona", help="solo con --solo-interrupciones: limita el reporte a un conjunto residencial (zona de Metrum, p. ej. \"Terra by Kaia\"); sin tildes ni mayúsculas")
     ap.add_argument("--min-interrupcion", dest="min_interrupcion", type=float, default=None, metavar="SEGUNDOS",
-                    help="solo incluye los cortes de red de esta duración o más (un corte en curso siempre entra). Por defecto 120 s (2 min) en el reporte diario y 0 (todos) en --solo-interrupciones")
+                    help="solo incluye los cortes de red de esta duración o más (un corte en curso siempre entra). Por defecto 0 (todos los cortes, también los de pocos segundos) en el reporte diario y en --solo-interrupciones; 120 deja solo los de 2 min o más (la regla del 26-nov al 2-dic)")
     ap.add_argument("--salida", default="reporte_diario.html"); ap.add_argument("--json", default="resumen_diario.json")
     args = ap.parse_args()
     global MIN_INTERRUPCION_S
-    MIN_INTERRUPCION_S = args.min_interrupcion if args.min_interrupcion is not None else (0 if args.solo_interrupciones else 120)
+    MIN_INTERRUPCION_S = args.min_interrupcion if args.min_interrupcion is not None else 0       # todos los cortes (el mínimo de 2 min del 26-nov se quitó el 2-dic, a pedido del usuario)
     if args.zona and not args.solo_interrupciones:
         sys.exit("--zona solo se usa con --solo-interrupciones")
     W0, W1, ini, fin = ventana(args)

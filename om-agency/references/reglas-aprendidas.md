@@ -1334,8 +1334,28 @@ Reportes Operativos Periódicos.
 
 **Cómo se aplicó:**
 - `exclusiones.json`: entrada nueva de `eventos_fuera`, Casa 205, de `2026-12-01T15:16` a `2026-12-02T07:00` (hora de Bogotá).
-- El reporte del 2-dic se regeneró con `--min-interrupcion 0` (todas las interrupciones, también las de menos de 2 min) y se republicó en el artifact fijo (versión 135). Fue solo para ese reporte: el usuario no dijo si los cortes de menos de 2 min vuelven a incluirse de ahora en adelante; mientras no lo diga, sigue vigente la regla del 26-nov (mínimo de 2 min).
+- El reporte del 2-dic se regeneró con `--min-interrupcion 0` (todas las interrupciones, también las de menos de 2 min) y se republicó en el artifact fijo (versión 135). Al preguntarle si eso valía solo para ese reporte, el usuario respondió que también de ahora en adelante: ver la entrada siguiente, que reemplaza la regla del 26-nov (mínimo de 2 min).
 
 **Efecto (ventana del 2-dic 07:00):** 11 cortes en 4 eventos en 9 de 52 sistemas (con el mínimo de 2 min eran 4 cortes en 3 eventos en 4 sistemas); `eventos_descartados` trae los 14 huecos de la Casa 205; queda 1 hueco de tensión de 29 s sin corte asociado (Casa 63 BAQ, 10:40). Los 52 sistemas y las demás exclusiones no cambian.
 
 **Dónde está:** `reporte-diario/exclusiones.json` (`eventos_fuera`).
+
+## 2026-12-02 — El reporte diario vuelve a incluir todas las interrupciones, también las de menos de 2 min (a pedido del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (2-dic):** «Por favor incluye las interrupciones» (las de menos de 2 min, después de preguntar si las hubo en la ventana del reporte) y, a la pregunta de si valía solo para ese reporte o de ahora en adelante: «de ahora en adelante tambien».
+
+**Qué la originó:** con el mínimo de 2 min (regla del 26-nov) el reporte de las 06:51 del 2-dic no mostraba un corte de 35 s en Barranquilla (1-dic 07:15) que afectó a 7 de los 9 sistemas de la ciudad (Casas 24, 63 BAQ, 101, 124, 155, 205 y 287); la Casa 205 quedó 54 s sin tensión, con respaldo de 0 %. El usuario quiere ver ese tipo de cortes.
+
+**Regla:** el reporte diario incluye todas las interrupciones de red, de cualquier duración, y los huecos de tensión sin corte de red asociado de 10 s o más. Esto **reemplaza la regla del 26-nov** (solo interrupciones de 2 min o más), que estuvo vigente del 26-nov al 2-dic. La regla de no incluir casas nuevas y las exclusiones de `eventos_fuera` (pruebas, visitas técnicas) siguen igual.
+
+**Cómo se aplicó:**
+- `reporte_diario.py`: `MIN_INTERRUPCION_S` queda en 0 por defecto en el reporte diario (antes `main()` lo fijaba en 120 s) y en `--solo-interrupciones`; la ayuda de `--min-interrupcion` lo dice. Con `--min-interrupcion 120` se obtiene el comportamiento del 26-nov.
+- `reporte_html.py`: los textos ya cambiaban según `MIN_INTERRUPCION_S`; con 0 dicen «cortes de red» (sin «de 2 min o más») y los huecos sin corte asociado se listan desde 10 s. Solo se actualizó el comentario.
+- `README.md`: viñeta de la regla y comando de ejemplo (`--min-interrupcion 120` pasa a ser la opción para filtrar).
+- Rutina diaria (prompt del scheduled task): el comando de generación lleva `--min-interrupcion 0` explícito, para no depender de la versión del generador; la viñeta «Solo interrupciones de 2 min o más» se reemplazó por «Todas las interrupciones», y las viñetas de «Por sistema» y de la respuesta ya no dicen «2 min o más».
+
+**Efecto (ventana del 2-dic 07:00):** 11 cortes en 4 eventos en 9 de 52 sistemas (con el mínimo de 2 min eran 4 cortes en 3 eventos en 4 sistemas). Es esperable que, con todos los cortes, los eventos de pocos segundos (como en el reporte del 26-nov, que traía 35 cortes en 11 eventos, casi todos de menos de 1 min) vuelvan a aparecer y a ocupar «Puntos más relevantes»: es lo que el usuario pidió.
+
+**Dónde está el código:** `MIN_INTERRUPCION_S` y `main()` en `reporte-diario/reporte_diario.py`; `min_txt`, `umbral_h`, `nota_min` y `pocos_seg` en `generar()` de `reporte-diario/reporte_html.py`.

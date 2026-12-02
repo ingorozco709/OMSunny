@@ -452,7 +452,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
 
     # ------------------------------------------------ puntos relevantes
     P = []
-    # el reporte diario solo trae las interrupciones de red de MIN_INTERRUPCION_S o más (instrucción del usuario, 26-nov: 2 min); estos textos lo dicen
+    # con MIN_INTERRUPCION_S > 0 el reporte solo trae las interrupciones de red de esa duración o más (del 26-nov al 2-dic fueron 2 min; desde el 2-dic el mínimo es 0 y entran todas): estos textos lo dicen cuando hay mínimo
     min_txt = f" de {fmt(MIN_INTERRUPCION_S)} o más" if MIN_INTERRUPCION_S else ""
     umbral_h = max(10, MIN_INTERRUPCION_S)            # mínimo de duración de los huecos de tensión sin corte de red que se listan
     nota_min = f"Solo se incluyen los cortes de {fmt(MIN_INTERRUPCION_S)} o más; un corte en curso siempre entra. " if MIN_INTERRUPCION_S else ""
