@@ -1379,3 +1379,21 @@ Reportes Operativos Periódicos.
 **Efecto (ventana del 2-dic 07:00):** `sistemas` 52 → 53 y `solo_baterias` vacío; con la Casa 230 el reporte trae 13 cortes en 5 eventos en 10 sistemas (sin ella, 11 cortes en 4 eventos): el de las 07:15 del 1-dic de Barranquilla pasa a afectar a 8 de 10 sistemas (en la Casa 230, 35 s sin red y la casa vio 1 min 10 s, respaldo 0 %, SOC 20 %) y se suma uno de la Casa 230 a las 12:41 (1 min 06 s, respaldo 100 %). Generación 780 → 789 kWh, cobertura 67,0 → 66,7 %; la meta (914 kWh) y el yield (1025) no cambian.
 
 **Dónde está:** `reporte-diario/exclusiones.json` (`incluir`).
+
+## 2026-12-02 — La Casa 230 tiene kWp: 4,17 (dato del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (2-dic):** «tiene una capacidad instalada de 4,17kWp», en respuesta a la entrada anterior (la Casa 230 entró sin kWp y se pidió el dato para dejarla con yield).
+
+**Regla:** la Casa 230 (Terra by Kaia, Barranquilla) queda con 4,17 kWp: es un sistema con FV normal, con yield, % del patrón y aporte a la meta de generación del portafolio, igual que la Casa 205 desde el 23-nov. Se usó el valor del usuario (4,17), como se hizo con la Casa 63 de Barranquilla (2,97).
+
+**Cómo se aplicó:**
+- `potencia_instalada.json`: `"casa 230": 4.17` (el nombre no se repite en otra ciudad, así que no lleva la ciudad en la clave).
+- `exclusiones.json`: `"Casa 230 (Barranquilla)"` sale de `"incluir"`: con su kWp en el registro ya no es casa nueva.
+- `README.md`: la Casa 230 con kWp y las metas de generación con 53 sistemas.
+- Rutina diaria (prompt): la Casa 230 como sistema con yield y % del patrón (4,17 kWp).
+
+**Efecto (ventana del 2-dic 07:00):** `sistemas` sigue en 53 y `solo_baterias` vacío. La meta de generación de diciembre pasa de 914 a 928 kWh (+14: 4,17 kWp × 1323 × 0,96 ÷ 365); el yield proyectado del portafolio, de 1025 a 1021 kWh/kWp·año; el medidor de generación sigue en el 85 % de la meta (789 kWh). La Casa 230 sale con 784 kWh/kWp·año, 62 % del patrón del mes: «baja vs patrón, producción limitada en la tarde (batería llena 12:51)»; los sistemas con producción baja pasan de 28 a 29. Metas del portafolio con los 53 sistemas (285,7 kWp; kWh/día): ene 1010, feb 1053, mar 1038, abr 1015, may 958, jun 972, jul 1012, ago 1002, sep 983, oct 923, nov 881, dic 928; promedio anual 981 (Cali 480 y costa 500). Antes, con 52 sistemas: 993, 1036, 1021, 999, 944, 957, 997, 987, 968, 909, 868 y 914 (promedio 966).
+
+**Dónde está:** `reporte-diario/potencia_instalada.json` y `reporte-diario/exclusiones.json`.
