@@ -1359,3 +1359,23 @@ Reportes Operativos Periódicos.
 **Efecto (ventana del 2-dic 07:00):** 11 cortes en 4 eventos en 9 de 52 sistemas (con el mínimo de 2 min eran 4 cortes en 3 eventos en 4 sistemas). Es esperable que, con todos los cortes, los eventos de pocos segundos (como en el reporte del 26-nov, que traía 35 cortes en 11 eventos, casi todos de menos de 1 min) vuelvan a aparecer y a ocupar «Puntos más relevantes»: es lo que el usuario pidió.
 
 **Dónde está el código:** `MIN_INTERRUPCION_S` y `main()` en `reporte-diario/reporte_diario.py`; `min_txt`, `umbral_h`, `nota_min` y `pocos_seg` en `generar()` de `reporte-diario/reporte_html.py`.
+
+## 2026-12-02 — La Casa 230 de Terra by Kaia entra al reporte (a pedido del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (2-dic):** «Por favor de ahora en adelante incluye en el reporte la casa 230 de terra».
+
+**Qué la originó:** la Casa 230 (Terra by Kaia, Barranquilla; inversor Deye SUN-15K-SG01HP3) era una casa nueva sin kWp registrado: el generador la dejaba fuera y la listaba en `excluidos` como «casa nueva en pruebas y estabilización», igual que las Casas 2 BAQ, 6 y 300. El usuario pidió incluirla: terminó su periodo de pruebas.
+
+**Regla:** la Casa 230 es un sistema con FV normal del reporte desde el 2-dic: aparece en generación, exportación, baterías, comunicación, cortes y mapa. Como no tiene kWp, no tiene yield ni % del patrón; su generación suma en el total y en la cobertura, pero no cuenta en la meta del portafolio, que se calcula con los kWp. Las Casas 2 BAQ, 6 y 300 siguen fuera hasta que el usuario pida incluirlas.
+
+**Cómo se aplicó:**
+- `exclusiones.json`: `"Casa 230 (Barranquilla)"` en `"incluir"` (con la ciudad, por precisión; `incluir` la deja entrar aunque no esté en `potencia_instalada.json`, como pasó con la Casa 205 antes de su kWp).
+- `README.md`: la Casa 230 en la lista de `"incluir"` y el reporte con 53 sistemas desde el 2-dic.
+- Rutina diaria (prompt): 53 sistemas, la Casa 230 como sistema incluido y `excluidos` con los pilotos y las Casas 2 BAQ, 6 y 300.
+- Cuando llegue su kWp: agregar `"casa 230": kWp` a `potencia_instalada.json` y quitarla de `"incluir"` (como la Casa 205 el 23-nov).
+
+**Efecto (ventana del 2-dic 07:00):** `sistemas` 52 → 53 y `solo_baterias` vacío; con la Casa 230 el reporte trae 13 cortes en 5 eventos en 10 sistemas (sin ella, 11 cortes en 4 eventos): el de las 07:15 del 1-dic de Barranquilla pasa a afectar a 8 de 10 sistemas (en la Casa 230, 35 s sin red y la casa vio 1 min 10 s, respaldo 0 %, SOC 20 %) y se suma uno de la Casa 230 a las 12:41 (1 min 06 s, respaldo 100 %). Generación 780 → 789 kWh, cobertura 67,0 → 66,7 %; la meta (914 kWh) y el yield (1025) no cambian.
+
+**Dónde está:** `reporte-diario/exclusiones.json` (`incluir`).
