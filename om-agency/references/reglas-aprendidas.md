@@ -1321,3 +1321,21 @@ Reportes Operativos Periódicos.
 **Efecto (ventana del 1-dic 07:00):** `sistemas` 53 → 52; `solo_baterias` vacío; `excluidos` trae los dos pilotos y las Casas 2 BAQ, 6, 230 y 300 («casa nueva en pruebas y estabilización»); cortes de 2 min o más 2 → 1 (solo la Casa 18PR, Cali); meta de generación del portafolio 890 → 868 kWh; exportación 1,0 → 0,6 kWh (la Casa 2 BAQ encabezaba el ranking con 0,4). El reporte publicado se reemplazó por la versión sin la casa.
 
 **Dónde está el código:** `kwp_de` y `construir_sistemas` en `reporte-diario/reporte_diario.py`; `claves_fuera` en `main()`; registro en `reporte-diario/potencia_instalada.json`.
+
+## 2026-12-02 — Pruebas en la Casa 205: sus interrupciones desde las 15:16 del 1-dic salen del reporte (a pedido del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (2-dic):** «Por favor incluye las interrupciones, deja por fuera la interrupciones de la 205 de las 15:16 en adelante porq Estabamos haciendo pruebas». La dio después de preguntar si hubo interrupciones de menos de 2 min en la ventana del reporte.
+
+**Qué la originó:** el reporte de las 06:51 del 2-dic (mínimo de 2 min) traía 4 cortes en 3 eventos y 3 huecos de tensión de 2 min o más de la Casa 205 sin corte de red asociado (1-dic 15:16, 15:35 y 16:32; el mayor, 13 min 02 s). Con todos los cortes (`--min-interrupcion 0`) la ventana trae 11 cortes en 4 eventos: se suma uno de 35 s en Barranquilla a las 07:15 del 1-dic que afectó a 7 de 9 sistemas (Casas 24, 63 BAQ, 101, 124, 155, 205 y 287; la Casa 205 quedó 54 s sin tensión, respaldo 0 %), y la Casa 205 tuvo 14 huecos de tensión entre las 15:16 y las 18:01.
+
+**Regla:** las interrupciones de la Casa 205 desde las 15:16 del 1-dic no son fallas: el equipo estaba haciendo pruebas. Se descartan con `eventos_fuera` y quedan listadas en `eventos_descartados` del resumen JSON. La exclusión cubre hasta el final de la ventana del reporte del 2-dic (2-dic 07:00); si las pruebas siguen, el usuario lo dirá. Las alarmas `igf` del inversor de la Casa 205 no se tocaron: el usuario habló de interrupciones.
+
+**Cómo se aplicó:**
+- `exclusiones.json`: entrada nueva de `eventos_fuera`, Casa 205, de `2026-12-01T15:16` a `2026-12-02T07:00` (hora de Bogotá).
+- El reporte del 2-dic se regeneró con `--min-interrupcion 0` (todas las interrupciones, también las de menos de 2 min) y se republicó en el artifact fijo (versión 135). Fue solo para ese reporte: el usuario no dijo si los cortes de menos de 2 min vuelven a incluirse de ahora en adelante; mientras no lo diga, sigue vigente la regla del 26-nov (mínimo de 2 min).
+
+**Efecto (ventana del 2-dic 07:00):** 11 cortes en 4 eventos en 9 de 52 sistemas (con el mínimo de 2 min eran 4 cortes en 3 eventos en 4 sistemas); `eventos_descartados` trae los 14 huecos de la Casa 205; queda 1 hueco de tensión de 29 s sin corte asociado (Casa 63 BAQ, 10:40). Los 52 sistemas y las demás exclusiones no cambian.
+
+**Dónde está:** `reporte-diario/exclusiones.json` (`eventos_fuera`).
