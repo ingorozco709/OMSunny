@@ -1424,3 +1424,27 @@ Reportes Operativos Periódicos.
 **Pendiente (decisión del usuario):** los dos días en cero de la Casa 124 (7 y 8-nov) siguen contando como días válidos en la presentación de noviembre (24 en vez de 22), así que su rendimiento sale 9 % bajo (1226 frente a 1337 kWh/kWp·año; 92,6 % frente a 101,1 % del patrón). No se cambió porque el usuario solo pidió la regla de ausencia.
 
 **Dónde está:** esta entrada; el cálculo, en el pipeline de la presentación mensual (`ausentes()`).
+
+## 2026-12-03 — Presentación mensual: solo las casas en operación (53 en noviembre) y línea base de consumo de diseño desde Casas V4 (a pedido del usuario)
+
+**Aplica a:** Generador de Reportes Operativos Periódicos, Analista de Disponibilidad y Reportes.
+
+**Instrucción del usuario (3-dic), al enviar `Casas_V4.xlsx`:** «La presentación solo debe tener las 53 casas que tengo en operación».
+
+**Qué la originó:** `Casas_V4.xlsx` trae 55 casas. Frente a los 53 sistemas en operación, trae de más la Casa 6 (Palmeras, 8,925 kWp), la Casa 300 (Terra, 5,95 kWp) y el Piloto Promigas, y no trae la Casa 63 BAQ.
+
+**Regla:**
+- La lista de casas de la presentación mensual es la de los sistemas en operación (53 en noviembre), no la del archivo `Casas_Vx.xlsx`. Las filas del archivo que no están en operación no entran (Casa 6, Casa 300 y Piloto Promigas); un sistema en operación que el archivo no trae (Casa 63 BAQ) se queda, sin línea base de diseño. Va en la misma línea de las reglas vigentes: las casas nuevas no entran hasta que el usuario lo pida y los pilotos se excluyen.
+- La línea base de consumo de diseño es la columna «Consumo Mensual Diseño» de la versión más reciente del archivo de casas (hoy `Casas_V4.xlsx`, recibido el 3-dic-2026), tomada solo para las casas en operación.
+
+**Cómo se aplicó (presentación de noviembre):**
+- La línea base mensual (`BASE_MES` en `rend.py` de la presentación, carpeta de trabajo de la sesión, fuera de este repositorio) sale de un JSON generado desde la V4 con las 53 casas de la lista (`mk_base_v4.py`). Se recalculó solo el consumo contra el diseño (`recalc_cons_v4.py`) y se comprobó que el resto de los resultados queda idéntico.
+- Textos: la nota y el pie de la lámina de consumo, la nota de la Casa 121 CR y la nota del plan de acción pasan de «Casas V3» a «Casas V4»; los conteos y la lista de casas sin línea base salen de los datos.
+- Las barras de la lámina de consumo tienen un tope de largo (≈ +88 %): una barra más larga se recorta con una raya blanca y el pie de la lámina lo indica.
+- La presentación de octubre ya entregada conserva la línea base de la V3.
+
+**Efecto (noviembre, 1 al 30):** las Casas 101, 124, 205 y 230 entran a la comparación de consumo contra el diseño (52 de 53 casas; solo falta la 63 BAQ). El total pasa de +13,5 % a +16,9 % (33.467 → 36.648 kWh medidos frente a 29.492 → 31.355 de diseño), las casas sobre el diseño de 32 de 48 a 36 de 52 y las que superan +30 % de 15 a 17. Con las mismas 48 casas el total sigue en +13,5 %: la V4 conserva la línea base de esas casas (diferencias de hasta 1 kWh/mes por redondeo; incluye el ajuste de la Casa 78T en 1.226 kWh/mes y la 121 CR en 1.419). Casa 101: 1.536 kWh medidos frente a 425 de diseño (+262 %, cobertura 23 %; la carga del inversor es 0,95 de la del medidor, así que no es un error de medición) y pasa a ser la mayor alza (antes, la Casa 35 con +86 %). Casa 124: +17 % (24 días); Casa 205: +8 %; Casa 230: +31 % (12 días).
+
+**Pendiente (decisión del usuario):** la V4 trae 13,09 kWp para las Casas 9G y 121 CR (22 paneles × 0,595), mientras que `potencia_instalada.json` y la presentación siguen con 12,5. No se cambió: afectaría su yield (−4,5 %) en el reporte diario y en las presentaciones. Casa 230: la V4 trae 4,165 kWp y el registro tiene 4,17 (el valor que dio el usuario).
+
+**Dónde está:** esta entrada; el cálculo, en el pipeline de la presentación mensual (`base_diseno_v4.json`, `rend.py`, `recalc_cons_v4.py`).
