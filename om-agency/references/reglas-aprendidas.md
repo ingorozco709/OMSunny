@@ -1397,3 +1397,30 @@ Reportes Operativos Periódicos.
 **Efecto (ventana del 2-dic 07:00):** `sistemas` sigue en 53 y `solo_baterias` vacío. La meta de generación de diciembre pasa de 914 a 928 kWh (+14: 4,17 kWp × 1323 × 0,96 ÷ 365); el yield proyectado del portafolio, de 1025 a 1021 kWh/kWp·año; el medidor de generación sigue en el 85 % de la meta (789 kWh). La Casa 230 sale con 784 kWh/kWp·año, 62 % del patrón del mes: «baja vs patrón, producción limitada en la tarde (batería llena 12:51)»; los sistemas con producción baja pasan de 28 a 29. Metas del portafolio con los 53 sistemas (285,7 kWp; kWh/día): ene 1010, feb 1053, mar 1038, abr 1015, may 958, jun 972, jul 1012, ago 1002, sep 983, oct 923, nov 881, dic 928; promedio anual 981 (Cali 480 y costa 500). Antes, con 52 sistemas: 993, 1036, 1021, 999, 944, 957, 997, 987, 968, 909, 868 y 914 (promedio 966).
 
 **Dónde está:** `reporte-diario/potencia_instalada.json` y `reporte-diario/exclusiones.json`.
+
+## 2026-12-03 — «Posible ausencia» (🧳) en las presentaciones mensuales: 3 días seguidos o más (a pedido del usuario)
+
+**Aplica a:** Generador de Reportes Operativos Periódicos, Analista de Disponibilidad y Reportes.
+
+**Instrucción del usuario (3-dic):** «actualicemos la regla a 3 dias o mas de bajo consumo».
+
+**Qué la originó:** el usuario preguntó por qué la lámina de batería de la presentación de noviembre marcaba casas con 🧳. Al revisar los días que activaban la marca, 7 de las 10 casas tenían un consumo claramente de casa vacía, pero la 18Ap (9,2 y 9,5 kWh/día frente a una línea de 10,2) y la 48PC (24,1 y 27,4 kWh/día frente a 27,6) apenas pasaban la línea con 2 días, y la 124 se marcaba por dos días en cero del arranque del sistema (medidor e inversor sin registrar), no por ausencia.
+
+**Regla:** una casa se marca 🧳 «posible ausencia» cuando, en el periodo de la presentación, tiene **al menos 3 días seguidos** con demanda diaria menor al **50 %** de su propia mediana diaria del periodo.
+- Demanda diaria = energía del medidor solar (`CenergyAI`), diferencia de cierres de las 00:00 de Bogotá entre días consecutivos; solo cuentan los días con dato.
+- Con menos de 5 días con dato no se evalúa.
+- Es una pista automática, no un dato confirmado: avisa que las cifras de batería y consumo de esa casa pueden estar afectadas por una ausencia.
+- Antes (presentación de octubre y primera versión de la de noviembre) el mínimo era de 2 días seguidos. Sigue valiendo el resto del criterio.
+
+**Cómo se aplicó (presentación de noviembre):**
+- `ausentes(S, frac=0.5, minimo=3)` en el cálculo de la presentación (carpeta de trabajo de la sesión, fuera de este repositorio; hay que reimplementarlo con la regla de arriba si se rehace).
+- Textos: la nota de la lámina de batería dice «al menos 3 días seguidos». Las frases que daban por hecha la ausencia de la Casa 104 (lámina de consumo: «posible ausencia del hogar»; lámina de demanda: «posible ausencia») ahora salen solo si la casa está marcada. La nota de la lámina de variación de la demanda cita las casas de octubre marcadas con la regla vigente (57 y 48; la 104 ya no).
+- La presentación de octubre ya entregada conserva la regla anterior (2 días): no se rehizo.
+
+**Efecto (noviembre, 1 al 30):** pasa de 10 a 4 casas marcadas: 10, 23, 73 y 76. Salen la 18Ap, 35, 48PC, 63, 104 y 124. Con los datos de octubre (1 al 31) pasaría de 16 a 9 casas.
+
+**Límites conocidos:** la regla compara contra la mediana de la propia casa. Una casa que consume casi nada todo el mes (Casa 104: mediana de 4,4 kWh/día) no se marca con 3 días, y las caídas reales de solo 2 días (Casas 35 y 63 en noviembre) tampoco. En el otro extremo, una casa de alto consumo (48PC: mediana de 55 kWh/día) se marcaba con 2 días tranquilos de 24 a 27 kWh, y por eso se pidió el mínimo de 3.
+
+**Pendiente (decisión del usuario):** los dos días en cero de la Casa 124 (7 y 8-nov) siguen contando como días válidos en la presentación de noviembre (24 en vez de 22), así que su rendimiento sale 9 % bajo (1226 frente a 1337 kWh/kWp·año; 92,6 % frente a 101,1 % del patrón). No se cambió porque el usuario solo pidió la regla de ausencia.
+
+**Dónde está:** esta entrada; el cálculo, en el pipeline de la presentación mensual (`ausentes()`).
