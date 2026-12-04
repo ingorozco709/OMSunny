@@ -1448,3 +1448,29 @@ Reportes Operativos Periódicos.
 **Pendiente (decisión del usuario):** la V4 trae 13,09 kWp para las Casas 9G y 121 CR (22 paneles × 0,595), mientras que `potencia_instalada.json` y la presentación siguen con 12,5. No se cambió: afectaría su yield (−4,5 %) en el reporte diario y en las presentaciones. Casa 230: la V4 trae 4,165 kWp y el registro tiene 4,17 (el valor que dio el usuario).
 
 **Dónde está:** esta entrada; el cálculo, en el pipeline de la presentación mensual (`base_diseno_v4.json`, `rend.py`, `recalc_cons_v4.py`).
+
+## 2026-12-04 — Un inversor que deja de reportar con la red en 0 V cuenta como corte en curso, y su respaldo queda «sin dato» (a pedido del usuario)
+
+**Aplica a:** Generador de Reportes Operativos Periódicos, Analista de Disponibilidad y Reportes, Monitor de Salud de Flota.
+
+**Instrucción del usuario (4-dic):** «ajustalo», respuesta a mi propuesta de que un inversor que calla con la red en 0 V cuente como corte en curso y de republicar el reporte de ese día.
+
+**Qué la originó:** el reporte de las 7:00 del 4-dic (corte de red en Cali desde las 05:14) decía 11 de 53 sistemas con cortes y 9 en curso, y el usuario preguntó por el medidor «Sistemas sin cortes» (42 de 53) y si en Cali no todos los sistemas habían visto el corte de red. Al revisar, 13 casas de Cali (Reservas de Pance: Casas 2, 10, 11, 18, 23, 30, 35, 42, 56, 57, 76, 77 y 104) tenían el inversor sin reportar desde las 05:18–05:58, con la entrada de red en 0 V y la batería en 10–20 %. Sin batería ni comunicación el inversor calla, así que la regla del 6-oct (`voltGrid* < 5 V` con el último dato reciente) ya no las veía, y su medidor de red tampoco había enviado aún el `po`.
+
+**Regla:**
+- Un sistema cuenta como corte de red en curso si su inversor dejó de reportar y su último dato dentro de la ventana marcaba menos de 5 V en todas sus fases de entrada de red, siempre que la red no haya vuelto según el medidor de red (ni un `pr` ni una muestra de 90 V o más posterior a la caída). El corte cuenta desde ese último dato; el reporte dice a qué hora dejó de reportar y que desde entonces no se confirma su estado. Si el medidor de red aún no envió el `po`, el inicio se estima con la primera muestra de la racha de 0 V.
+- Un inversor que calla con la red normal, o con el medidor de red viendo tensión después de la caída, no cuenta.
+- **«Sin dato del respaldo»:** si ese corte abierto no tiene huecos en el medidor solar y el medidor solar no reportó tensión (90 V o más) en la última media hora antes del corte del reporte, no se dice «Respaldo total» (la casa pudo quedar a oscuras sin que su medidor haya enviado aún el evento): el corte queda sin % de respaldo, en gris, y no entra al % de respaldo del reporte, al histograma de «cuánto vio la casa» ni a las medianas por marca. Si el medidor solar sí reportó tensión, vale el veredicto normal.
+- Corrección de una condición vieja de «en curso»: un corte abierto (con `po` y sin `pr`) cuenta aunque el medidor de red figure «offline» (la Casa 70 quedaba fuera).
+
+**Hallazgo:** Metrum completa los eventos de los medidores con su hora original cuando el gateway se reconecta. El `po` de las 05:15 (medidor de red) y el de las 05:20 (medidor solar) de esas 13 casas no estaban a las 08:32 y sí a las 09:01. El reporte de las 6:50 solo ve lo que ya llegó, por eso la regla no depende del evento. La red volvió a las 08:33 (`pr` a las 08:32:56–08:32:58 en las casas que se revisaron: 10, 15, 70, 77 y 111).
+
+**Cómo se aplicó:** `reporte-diario/reporte_diario.py` (`analizar`: `sin_reporte`, `sol_obs`, `sin_dato`, `VEREDICTO_SIN_DATO`) y `reporte-diario/reporte_html.py` (puntos, semáforo y línea de tiempo en gris, mapa de calor, mapa de sistemas, tablas y modo `--solo-interrupciones`). `resumen_diario.json` trae `en_curso_sin_reporte` y `cortes_sin_dato_respaldo`. Se comprobó que los reportes del 3-dic, el 2-dic y el lunes 30-nov salen idénticos (solo cambian el CSS del gris y las dos claves nuevas del JSON).
+
+**Efecto (4-dic):**
+- Con los datos de las 08:32 (lo que habría visto la rutina): antes, 11 de 53 con cortes, 13 cortes, 9 en curso y respaldo de 99,1 %; ahora, 24 con cortes, 26 cortes y 22 en curso (13 de ellos sin reporte), y el punto de respaldo dice «No se midió el respaldo de 13 cortes abiertos».
+- Con los datos completos (desde las 09:01), publicado en el artifact fijo como versión 140: 24 de 53 con cortes (29 sin cortes), 26 cortes en 3 eventos, 22 sin red al corte (la regla vieja solo contaba 8), respaldo de 44,3 % (11 de 26 cortes sin ningún hueco) y 17 sistemas con la batería en reserva durante un corte (el reporte de las 7:00 decía 4).
+
+**Pendiente (decisión del usuario):** la «causa» de una caída con la batería en 20 % dice «revisar inversor», porque la batería agotada se define con SOC de 12 % o menos (`SOC_AGOTADA`), aunque 20 % es el piso de reserva. No se cambió.
+
+**Dónde está:** `reporte-diario/` (rama `claude/loving-hawking-iwftvn`); README, «Corte en curso» y «Sin dato del respaldo».

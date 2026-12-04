@@ -419,6 +419,7 @@ TRANSFER_MAX = 120   # s: un hueco "al caer" de hasta 2 min es la transferencia 
 SOC_AGOTADA = 12     # % de SOC con el que se considera batería agotada
 RETARDO_MIN = 60     # s: si la casa ve más de 1 min sin tensión al caer la red y la batería estaba cargada (SOC al inicio del corte > RESERVA), es un retardo de transferencia
 UNION_S = 60         # s: huecos del arranque con menos de este tiempo de tensión entre ellos cuentan como una sola interrupción (algunos Deye cortan dos veces con ~9 s de por medio)
+VEREDICTO_SIN_DATO = "Sin dato del respaldo"     # corte abierto de un inversor que dejó de reportar, sin huecos en el medidor solar: no se puede decir que la casa estuvo respaldada (ver `analizar`)
 
 def interrupcion_al_caer(hu):
     """(s sin tensión, n huecos) de la interrupción que ve la casa al caer la red: el primer hueco "al caer" más los que le siguen pegados (< UNION_S de tensión en medio).
@@ -606,8 +607,10 @@ def analizar(s, D, W0, W1, dias):
         if motivo_evento_fuera(s, a, "corte de red"):
             continue
         cortes.append(dict(a=a, b=b, abierto=b is None, ant=False))
-    # corte en curso sin evento aún (el medidor de red sin tensión no envía eventos hasta que vuelve)
-    en_curso = vg_bajo and not R["aislado"] and (red_muerto or not cortes or cortes[-1]["b"] is not None)
+    # corte en curso: el inversor sin entrada de red (< 5 V) que no es un inversor aislado. Si el medidor de red ya registró el `po` (corte abierto, sin `pr`) el sistema sigue sin red igual,
+    # aunque el medidor no figure como «noResponse» (p. ej. «offline» porque el gateway se cayó): antes ese caso quedaba fuera de «en curso» (la Casa 70 el 4-dic).
+    # Sin evento aún (el medidor de red sin tensión no envía eventos hasta que vuelve) se estima el corte con la tensión del inversor.
+    en_curso = bool(vg_bajo and not R["aislado"])
     if en_curso and not any(c["abierto"] for c in cortes):
         # inicio estimado: primera muestra de inversor con tensión < 5 V tras la última con red
         t_ini = None
@@ -616,11 +619,28 @@ def analizar(s, D, W0, W1, dias):
                 break
             t_ini = t
         cortes.append(dict(a=t_ini if t_ini else W1 - 15 * 60000, b=None, abierto=True, ant=False, estimado=True))
+    # inversor que dejó de reportar con la entrada de red en 0 V (instrucción del usuario, 4-dic: «ajustalo»): sin batería o sin comunicación el inversor calla y `live` ya no lo ve; si su último dato,
+    # dentro de la ventana, marcaba < 5 V en todas sus fases y la red no volvió según el medidor de red (ni un `pr` ni una muestra de 90 V o más posterior a la caída), el sistema sigue sin red desde su último dato:
+    # cuenta como corte en curso. Si el medidor ya registró el `po`, el corte existe y solo se marca; si no (los eventos llegan con retraso: el 4-dic llegaron tres horas después), se estima desde la primera muestra
+    # de la racha de 0 V. Un inversor que calla con la red normal, o con el medidor viendo tensión después de la caída, no cuenta.
+    R["sin_reporte"] = None
+    if (not live) and bool(soc) and t_caida is not None and bajo(vga) and (not vgb or bajo(vgb)) and (not vgc or bajo(vgc)) and W0 <= vga[-1][0] <= W1:
+        red_volvio = (bool(rv) and rv[-1][1] >= RED_PRESENTE_V and rv[-1][0] > t_caida + 120000) or any(c["b"] is not None and c["b"] > t_caida - 120000 for c in cortes)
+        if not red_volvio:
+            en_curso = True
+            R["sin_reporte"] = vga[-1][0]                    # hora de su último dato (con la red en 0 V)
+            abiertos = [c for c in cortes if c["abierto"]]
+            if abiertos:
+                abiertos[-1]["sin_reporte"] = R["sin_reporte"]
+            else:
+                cortes.append(dict(a=t_caida, b=None, abierto=True, ant=t_caida < W0, estimado=True, sin_reporte=R["sin_reporte"]))
     R["en_curso"] = en_curso
     # tensión en la casa (medidor solar, lado respaldado) durante un corte en curso: si hay tensión, el BESS está respaldando
     sv = [(t, v) for t, v in S(ds, "voltageA") if isinstance(v, float)]
     R["sol_v"] = sv[-1] if sv else None
     R["bess"] = bool(en_curso and sv and W1 - sv[-1][0] <= 20 * 60000 and sv[-1][1] >= 130)
+    # el medidor solar (lado respaldado) reportó tensión en la última media hora: la casa está observada aunque el inversor no reporte
+    sol_obs = bool(sv and W1 - sv[-1][0] <= 30 * 60000 and sv[-1][1] >= RED_PRESENTE_V)
     # --- huecos de tensión en la casa (medidor solar)
     ev_sol = [(t, v) for t, v in S(ds, "event") if v in ("po", "pr")]
     huecos = []
@@ -664,6 +684,13 @@ def analizar(s, D, W0, W1, dias):
         c["soc0"] = s0[1] if s0 else None; c["socmin"] = min(en) if en else None; c["soc1"] = s1[1] if s1 else None
         # veredicto de respaldo: tipo de hueco en el medidor solar + quién alimenta la casa + causa de la caída
         c["veredicto"], c["fuente"], c["causa"] = veredicto_respaldo(c, bpw, soc, W1)
+        # corte abierto de un inversor que dejó de reportar: sin huecos en el medidor solar no significa «Respaldo total» (la casa pudo quedar a oscuras sin que el medidor haya enviado aún su evento
+        # `po`; el 4-dic llegaron horas después). Si el medidor solar sigue reportando tensión al corte, la casa está observada y el veredicto vale; si no, el respaldo no se puede medir:
+        # sin % de respaldo, y el corte no entra en los promedios de respaldo ni en el histograma de huecos.
+        c["sin_dato"] = False
+        if c.get("sin_reporte") and c["veredicto"] == "Respaldo total" and not sol_obs:
+            c["veredicto"], c["fuente"], c["causa"] = VEREDICTO_SIN_DATO, None, f"el inversor dejó de reportar a las {hb(c['sin_reporte'])} con la red en 0 V"
+            c["cob"] = None; c["sin_dato"] = True
     # solo interrupciones de MIN_INTERRUPCION_S o más (duración completa del corte, no la parte que cae en la ventana); el corte en curso (sin `pr`) siempre entra.
     # Se filtra después de repartir los huecos para que los de un corte descartado no reaparezcan como huecos sin corte asociado
     R["cortes"] = [c for c in cortes if c["a"] is not None and (c["b"] is None or (c["b"] - c["a"]) / 1000 >= MIN_INTERRUPCION_S)]

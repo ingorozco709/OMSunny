@@ -19,13 +19,13 @@ table.dt th:first-child{min-width:120px}
 h1 .gh{font-size:.42em;font-weight:500;color:var(--muted);white-space:nowrap}
 .sema{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .sm-card{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:2px}
-.sm-card.g{border-left-color:var(--good)} .sm-card.w{border-left-color:var(--warn)} .sm-card.c{border-left-color:var(--crit)}
+.sm-card.g{border-left-color:var(--good)} .sm-card.w{border-left-color:var(--warn)} .sm-card.c{border-left-color:var(--crit)} .sm-card.n{border-left-color:var(--muted)}
 .sm-card .t{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13.5px}
 .sm-card .ic{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:700;color:#fff;background:var(--muted)}
 .sm-card.g .ic{background:var(--good)} .sm-card.w .ic{background:var(--warn);color:#2a1d00} .sm-card.c .ic{background:var(--crit)}
 .sm-card .v{font-family:var(--f-d);font-size:36px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
 .sm-card small{color:var(--muted);font-size:11.5px;font-family:var(--f-m);white-space:normal}
-svg rect.tl.g{fill:var(--good)} svg rect.tl.g.lite{fill:var(--good);opacity:.55} svg rect.tl.w{fill:var(--warn)} svg rect.tl.c{fill:var(--crit)}
+svg rect.tl.g{fill:var(--good)} svg rect.tl.g.lite{fill:var(--good);opacity:.55} svg rect.tl.w{fill:var(--warn)} svg rect.tl.c{fill:var(--crit)} svg rect.tl.n{fill:var(--muted);opacity:.5}
 h3 .h3s{font-family:var(--f-b);font-size:12.5px;font-weight:400;color:var(--muted);margin-left:6px}
 svg text.soc-t.out{fill:var(--ink2)} svg text.soc-t.sm{font-size:8.5px;letter-spacing:-.2px}
 svg text.soc-t{font-family:var(--f-m);font-size:9.5px;font-weight:600;fill:#fff;pointer-events:none}
@@ -34,7 +34,7 @@ svg .bat{fill:none;stroke:#fff;stroke-width:1;pointer-events:none} svg .bat-f{fi
 svg rect.tl{stroke:var(--surface);stroke-width:1} svg rect.tl:hover{stroke:var(--ink);stroke-width:1.5}
 svg .pat{stroke:var(--ink2);stroke-width:1.6} svg .lim{stroke:var(--warn);stroke-width:1.6;stroke-dasharray:5 4}
 svg circle.yd{stroke:var(--surface);stroke-width:2} svg circle.yd.ok{fill:var(--accent)} svg circle.yd.w{fill:var(--warn)} svg circle.yd:hover{stroke:var(--ink)}
-.legend i.lg{width:14px;height:10px;border-radius:2px;display:inline-block} .legend i.lg.g{background:var(--good)} .legend i.lg.g.lite{opacity:.55} .legend i.lg.w{background:var(--warn)} .legend i.lg.c{background:var(--crit)}
+.legend i.lg{width:14px;height:10px;border-radius:2px;display:inline-block} .legend i.lg.g{background:var(--good)} .legend i.lg.g.lite{opacity:.55} .legend i.lg.w{background:var(--warn)} .legend i.lg.c{background:var(--crit)} .legend i.lg.n{background:var(--muted);opacity:.5}
 .legend i.dotl{width:10px;height:10px;border-radius:50%;display:inline-block} .legend i.dotl.ok{background:var(--accent)} .legend i.dotl.w{background:var(--warn)}
 .sm-card .v .de{font-size:16px;font-weight:600;color:var(--ink2)}
 .sm-card .kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;border-top:1px solid var(--line2);padding-top:3px;margin-top:3px} .sm-card .kv span{color:var(--ink2)} .sm-card .kv b{font-variant-numeric:tabular-nums}
@@ -51,8 +51,8 @@ svg circle.d1{fill:var(--accent);stroke:var(--surface);stroke-width:1.5} svg cir
 svg text.soc-n{font-family:var(--f-m);font-size:11px;fill:var(--ink2)}
 svg rect.hit,svg rect.hitb{fill:transparent} svg g.hg:hover rect.hitb{fill:var(--line2);opacity:.7} svg g.dm:hover rect.hit{fill:var(--line2);opacity:.7}
 .legend i.dotl.hueco{background:var(--surface);border:2px solid var(--ink2);box-sizing:border-box} .legend i.lg.marca{width:3px;height:12px;background:var(--ink)}
-svg rect.hm.g{fill:var(--good)} svg rect.hm.w{fill:var(--warn)} svg rect.hm.c{fill:var(--crit)} svg rect.hm.n{fill:var(--line2)}
-svg text.hmt{font-family:var(--f-m);font-size:10px;font-weight:600;fill:#fff;pointer-events:none} svg text.hmt.w{fill:#2a1d00} svg text.hmt.n{fill:var(--muted)}
+svg rect.hm.g{fill:var(--good)} svg rect.hm.w{fill:var(--warn)} svg rect.hm.c{fill:var(--crit)} svg rect.hm.n{fill:var(--line2)} svg rect.hm.sd{fill:var(--muted);opacity:.5}
+svg text.hmt{font-family:var(--f-m);font-size:10px;font-weight:600;fill:#fff;pointer-events:none} svg text.hmt.w{fill:#2a1d00} svg text.hmt.n{fill:var(--muted)} svg text.hmt.sd{fill:var(--ink)}
 svg circle.yd.t{fill:var(--accent);opacity:.55}
 .legend i.lg.vacia{background:var(--line2);border:1px solid var(--line)} .legend i.lg.a{background:var(--accent)} .legend i.dotl.t{background:var(--accent);opacity:.55}
 .soc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 22px}
@@ -268,6 +268,13 @@ MODO_ES = {"normal": "operando", "throttled": "operando", "standby": "en espera"
 CODIGO_ACTIVO_MS = 15 * 60000    # un código de evento del inversor en los 15 min anteriores al corte cuenta como una falla en curso
 
 
+def _nota_abierto(c):
+    """Nota de un corte abierto (sin `pr` al corte del reporte): su veredicto es provisional; si el inversor dejó de reportar se dice desde cuándo (con «sin dato» la causa ya lo dice)."""
+    if c.get("sin_reporte") and not c.get("sin_dato"):
+        return f"provisional: el corte sigue abierto y el inversor dejó de reportar a las {hb(c['sin_reporte'])}"
+    return "provisional: el corte sigue abierto"
+
+
 def _estado_mapa(R, W1, solo_bat=False):
     """Niveles de un sistema para el mapa ({"e": nivel, "y": nivel, "b": nivel}) y el texto del cursor. Niveles: c (rojo), s (naranja), w (ámbar), o (gris) y g (verde).
     Vista «Estado» (e), decisión del usuario del 4-nov: un solo estado por sistema, al momento del reporte y sin combinar: g = operativo; s = off-grid (el inversor sin entrada de red: corte de red en curso o
@@ -282,14 +289,18 @@ def _estado_mapa(R, W1, solo_bat=False):
     gw_off = bool(gw and gw[1] == "offline" and (ui is None or gw[0] >= ui))      # el gateway quedó offline después del último dato del inversor
     if ui is None or W1 - ui > 2 * 3600000 or gw_off:
         ne = "o"
-        est = "desconectado (" + (f"gateway offline desde {hbd(gw[0])}" if gw_off else (f"último dato del inversor {hbd(ui)}" if ui else "sin registro del inversor")) + ")"
+        est = "desconectado (" + (f"gateway offline desde {hbd(gw[0])}" if gw_off else (f"último dato del inversor {hbd(ui)}" if ui else "sin registro del inversor"))
+        if R.get("en_curso") and (R.get("sin_reporte") or ui):        # el inversor calló con la red en 0 V: el sistema sigue sin red desde su último dato (corte en curso), aunque el mapa lo pinte como desconectado
+            est += f"; su último dato, {hbd(R.get('sin_reporte') or ui)}, marcaba la red en 0 V: corte de red en curso"
+        est += ")"
     elif modo in ("fault", "alarm") or cods:
         ne = "c"
         det = "; ".join(x for x in ((f"inversor en modo {MODO_ES[modo]} ({hbd(ru[0])})" if modo in ("fault", "alarm") else ""), (("código de evento " + ", ".join(cods)) if cods else "")) if x)
         est = f"falla ({det})"
     elif R.get("en_curso") or R.get("aislado"):
         ne = "s"
-        est = "off-grid (" + (("corte de red en curso: el inversor no tiene entrada de red" + ("; la batería respalda la casa" if R.get("bess") else "")) if R.get("en_curso")
+        est = "off-grid (" + ((f"corte de red en curso: el inversor dejó de reportar a las {hb(R['sin_reporte'])} con la red en 0 V" + ("; el medidor de la casa marca tensión" if R.get("bess") else "") if R.get("sin_reporte")
+                               else "corte de red en curso: el inversor no tiene entrada de red" + ("; la batería respalda la casa" if R.get("bess") else "")) if R.get("en_curso")
                               else "inversor aislado: sin entrada de red (menos de 5 V) mientras el medidor de red marca tensión; hay que revisar el inversor o su breaker de entrada") + ")"
     else:
         ne = "g"
@@ -461,8 +472,13 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
         nombres = ", ".join(R["sys"]["casa"] for R in en_curso[:12]) + ("…" if len(en_curso) > 12 else "")
         bajos = [R for R in en_curso if R["soc_ult"] and R["soc_ult"][1] <= 35]
         txt = f"{_pl(len(en_curso), 'sistema sigue', 'sistemas siguen')} sin red al corte del reporte ({nombres})."
+        callados = [R for R in en_curso if R.get("sin_reporte")]       # inversores que dejaron de reportar con la red en 0 V
+        if callados:
+            t_c = [R["sin_reporte"] for R in callados]
+            txt += (f" {len(callados)} de ellos {'dejó' if len(callados) == 1 else 'dejaron'} de reportar con la entrada de red en 0 V (último dato {'a las ' + hb(t_c[0]) if len(set(t_c)) == 1 else 'entre las ' + hb(min(t_c)) + ' y las ' + hb(max(t_c))}): "
+                    "desde esa hora no se confirma su estado.")
         if bajos:
-            txt += " Con batería de 35 % o menos: " + ", ".join(f"{R['sys']['casa']} ({R['soc_ult'][1]:.0f} %)" for R in bajos) + "."
+            txt += " Con batería de 35 % o menos: " + ", ".join(f"{R['sys']['casa']} ({R['soc_ult'][1]:.0f} %" + (f", {hb(R['soc_ult'][0])}" if W1 - R['soc_ult'][0] > 30 * 60000 else "") + ")" for R in bajos) + "."
         P.append(("crit", "En curso", txt))
     ais = [R for R in RS if R["aislado"]]
     if ais:
@@ -486,7 +502,10 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
     else:
         P.append(("ok", "Interrupciones", f"Ningún sistema registró cortes de red{min_txt} en la ventana ({fmt((W1-W0)/1000)})."))
     # respaldo
-    cs = [c for R in RS for c in R["cortes"] if c.get("dur")]
+    cs = [c for R in RS for c in R["cortes"] if c.get("dur") and not c.get("sin_dato")]
+    cs_sd = [(R, c) for R in RS for c in R["cortes"] if c.get("sin_dato")]       # cortes abiertos de inversores que dejaron de reportar y sin huecos en el medidor solar: el respaldo no se puede medir
+    txt_sd = (f"No se midió el respaldo de {_pl(len(cs_sd), 'corte abierto', 'cortes abiertos')} ({', '.join(R['sys']['casa'] for R, _ in cs_sd[:12])}{'…' if len(cs_sd) > 12 else ''}): el inversor dejó de reportar con la red en 0 V y el medidor solar no registró huecos, "
+              "así que no se puede decir que la casa estuvo respaldada; no entran en el porcentaje.") if cs_sd else ""
     if cs:
         tot_dur = sum(c["dur"] for c in cs); tot_perc = sum(min(c["perc"], c["dur"]) for c in cs)
         cob = 100 * (1 - tot_perc / tot_dur) if tot_dur else None
@@ -495,7 +514,11 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
         txt = f"La casa mantuvo tensión en {dec(cob, 1)} % del tiempo de corte; {sinhueco} de {_pl(len(cs), 'corte', 'cortes')} no {'dejó' if sinhueco == 1 else 'dejaron'} ningún hueco."
         if largos:
             txt += f" Huecos de 5 min o más en {len(set(id(R) for _, R, _ in largos))} sistemas; el mayor, {largos[0][1]['sys']['casa']} con {fmt(largos[0][0])}."
+        if txt_sd:
+            txt += " " + txt_sd
         P.append(("warn" if largos else "ok", "Respaldo", txt))
+    elif cs_sd:
+        P.append(("warn", "Respaldo", txt_sd))
     fuera = [(R, h) for R in RS for h in R["huecos_fuera"] if h["d"] >= umbral_h]
     if fuera:
         P.append(("warn", "Respaldo", f"{_pl(len(fuera), 'hueco', 'huecos')} de tensión de {fmt(umbral_h)} o más en {_pl(len(set(id(R) for R, _ in fuera)), 'casa', 'casas')} sin un corte de red asociado en los medidores de red (el mayor, {fmt(max(h['d'] for R, h in fuera))})."))
@@ -563,7 +586,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
     cob_txt = "—"
     if cs:
         cob_txt = dec(cob, 1) + " %"
-    k_res = f'<div class="kpi {"k-warn" if cs and cob is not None and cob < 99 else ""}"><div class="v">{cob_txt}</div><div class="l">del tiempo de corte con tensión en la casa (respaldo){"" if cs else ": sin cortes largos"}.</div></div>'
+    k_res = f'<div class="kpi {"k-warn" if cs and cob is not None and cob < 99 else ""}"><div class="v">{cob_txt}</div><div class="l">del tiempo de corte con tensión en la casa (respaldo){"" if cs else (": sin dato" if cs_sd else ": sin cortes largos")}.</div></div>'
     k_yield = f'<div class="kpi"><div class="v">{dec(yield_flota, 0) if yield_flota else "—"} <small>kWh/kWp·año</small></div><div class="l">de yield proyectado a un año: generación diaria real de {len(_cy)} sistemas dividida entre su potencia pico instalada en DC (suma de kWp), por 365.</div></div>'
     k_cob = f'<div class="kpi"><div class="v">{dec(cob_flota, 0) if cob_flota is not None else "—"} <small>%</small></div><div class="l">de cobertura solar del portafolio Sunny: generación FV dividida entre el consumo de los clientes{_txt_cob}. La generación es el balance de medidores y el consumo es la demanda del medidor solar.</div></div>'
     # ---- resumen en medidores circulares: la realidad (arco) frente a la meta (marca)
@@ -589,17 +612,17 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
     meta_rs = METAS["respaldo"]
     cob_r = cob if cs else None
     if cob_r is None:
-        e_, i_, t_ = "neu", "", "Sin cortes largos en la ventana"
+        e_, i_, t_ = "neu", "", ("Sin dato del respaldo" if cs_sd else "Sin cortes largos en la ventana")
     elif cob_r >= meta_rs:
         e_, i_, t_ = "good", "✓", "Cumple la meta"
     else:
         e_, i_ = ("warn", "▲") if cob_r >= 90 else ("ser", "✕")
         t_ = f"{dec(meta_rs - cob_r, 1)} puntos por debajo de la meta"
     _agrega("Respaldo", (dec(cob_r, 1) if cob_r is not None else "—", ""), "%", _frac(cob_r, 100), meta_rs / 100, 0.90, e_, i_, t_,
-            (dec(cob_r, 1) + " %") if cob_r is not None else "—", "≥ " + dec(meta_rs, 0) + " %", "Del tiempo de corte con tensión en la casa.",
+            (dec(cob_r, 1) + " %") if cob_r is not None else "—", "≥ " + dec(meta_rs, 0) + " %", "Del tiempo de corte con tensión en la casa." + (f" Sin contar {_pl(len(cs_sd), 'corte abierto', 'cortes abiertos')} de inversores que dejaron de reportar." if cs_sd else ""),
             f"Respaldo: la casa mantuvo tensión en {dec(cob_r, 1) if cob_r is not None else '—'} % del tiempo de corte. Meta: {dec(meta_rs, 0)} % o más; entre 90 y {dec(meta_rs, 0)} % es retardo de transferencia y menos de 90 % es falla de respaldo.",
             ("0 %", "100 %"),
-            f"Tiempo de corte con tensión en la casa ÷ tiempo total de corte, de todos los cortes de la ventana. Meta: {dec(meta_rs, 0)} % o más (umbral de «Respaldo total»); de 90 a {dec(meta_rs, 0)} % es retardo de transferencia y menos de 90 %, falla de respaldo.")
+            f"Tiempo de corte con tensión en la casa ÷ tiempo total de corte, de todos los cortes de la ventana. Meta: {dec(meta_rs, 0)} % o más (umbral de «Respaldo total»); de 90 a {dec(meta_rs, 0)} % es retardo de transferencia y menos de 90 %, falla de respaldo." + (" No incluye los cortes abiertos de inversores que dejaron de reportar y no dejaron huecos en el medidor solar (sin dato)." if cs_sd else ""))
     # 3) generación FV frente a su patrón
     esc_gen = (pv_pat * 1.25) if pv_pat else max(pv_total * 1.25, 1.0)
     if pv_pat:
@@ -720,15 +743,15 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
         cpeor = ultimo                      # el veredicto y su detalle son los del último corte, el mismo de la columna "Último corte"
         vr = cpeor.get("veredicto") or ""
         niv = {"Caída durante el respaldo": "crit", "Sin respaldo": "crit", "Retardo de transferencia": "warn", "Respaldo total con transferencia": "okp", "Respaldo total": "okp"}.get(vr, "off")
-        vio = ("tiempo que vio la casa: " + (fmt(cpeor["perc"]) if cpeor.get("perc") else "0 s, sin hueco")) if cpeor.get("perc") is not None else ""
+        vio = ("tiempo que vio la casa: " + (fmt(cpeor["perc"]) if cpeor.get("perc") else "0 s, sin hueco")) if (cpeor.get("perc") is not None and not cpeor.get("sin_dato")) else ""
         vr_det = " · ".join(x for x in (vio, "alimenta: " + cpeor["fuente"] if cpeor.get("fuente") else "", cpeor.get("causa") or "") if x)
-        celda_resp = _pill(niv, vr) + (f"<small>{esc(vr_det)}</small>" if vr_det else "") + ("<small>provisional: el corte sigue abierto</small>" if cpeor.get("abierto") else "")
+        celda_resp = _pill(niv, vr) + (f"<small>{esc(vr_det)}</small>" if vr_det else "") + (f"<small>{esc(_nota_abierto(cpeor))}</small>" if cpeor.get("abierto") else "")
         celdas_prev = "".join(
             (f'<td class="n"><small title="{esc(hbd(previos[i]["a"]) + ("≈" if previos[i].get("estimado") else "") + " · " + fmt(previos[i]["dur"] or 0))}">{_pct(previos[i])}</small><small>{_hora(previos[i])}</small><small>sin red: {fmt(previos[i]["dur"] or 0)}</small><small>vio: {fmt(previos[i]["perc"]) if previos[i].get("perc") else "0 s"}</small></td>' if i < len(previos) else "<td></td>")
             for i in range(n_prev))
         soc_i = lambda x: "—" if x is None else f"{x:.0f}"
         celda_ult = (f'<td style="white-space:nowrap"><b>{hbd(ultimo["a"])}{"≈" if ultimo.get("estimado") else ""} → {_fin(ultimo)}</b>'
-                     f'<small>{fmt(ultimo["dur"] or 0)}</small><small>SOC {soc_i(ultimo.get("soc0"))} → {soc_i(ultimo.get("soc1"))} %</small><small>respaldo {_pct(ultimo)}</small></td>')
+                     f'<small>{fmt(ultimo["dur"] or 0)}</small><small>SOC {soc_i(ultimo.get("soc0"))} → {soc_i(ultimo.get("soc1"))} %{(" (último dato " + hb(ultimo["sin_reporte"]) + ")") if ultimo.get("sin_reporte") else ""}</small><small>respaldo {_pct(ultimo)}</small></td>')
         rows.append(f'<tr class="{cls}"><td><b>{esc(s["casa"])}</b><small>{esc(_nc(s["ciudad"]))} · {esc(s["marca"].title())} {esc(s["modelo"])}</small></td><td class="n">{len(cc)}{f"<small>{ocultos} más en el detalle</small>" if ocultos else ""}</td><td class="n">{fmt(tot)}</td><td class="n">{fmt(perc) if perc else "—"}</td>{celda_ult}{celdas_prev}<td>{estado}</td><td>{celda_resp}</td></tr>')
     sis_head = ('<th>Sistema</th><th class="n">Cortes</th><th class="n">Tiempo<br>sin red</th><th class="n">Tiempo que<br>vio la casa</th>'
                 + '<th>Último corte<br>inicio → fin · duración<br>SOC inicio → fin · respaldo</th>'
@@ -839,15 +862,17 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
     mapa_blq = ""
     mapa_js = ""
     if VISUAL:
-        _niv = {"Respaldo total": "g", "Respaldo total con transferencia": "g", "Retardo de transferencia": "w", "Caída durante el respaldo": "c", "Sin respaldo": "c"}
-        _ico = {"g": "✓", "w": "▲", "c": "✕"}
-        _orden_v = ["Respaldo total", "Respaldo total con transferencia", "Retardo de transferencia", "Caída durante el respaldo", "Sin respaldo"]
+        _niv = {"Respaldo total": "g", "Respaldo total con transferencia": "g", "Retardo de transferencia": "w", "Caída durante el respaldo": "c", "Sin respaldo": "c", VEREDICTO_SIN_DATO: "n"}
+        _ico = {"g": "✓", "w": "▲", "c": "✕", "n": "?"}
+        _orden_v = ["Respaldo total", "Respaldo total con transferencia", "Retardo de transferencia", "Caída durante el respaldo", "Sin respaldo", VEREDICTO_SIN_DATO]
         _cs = [R for R in RS if R["cortes"]]
         _ult = {R["sys"]["casa"]: max(R["cortes"], key=lambda c: c["a"]) for R in _cs}
         _por_v = {v: sorted([k for k, c in _ult.items() if c.get("veredicto") == v], key=num_casa) for v in _orden_v}
         tarjetas = ""
         for v in _orden_v:
             casas = _por_v[v]
+            if v == VEREDICTO_SIN_DATO and not casas:
+                continue                      # la tarjeta de «sin dato» solo aparece cuando hay casos
             niv = _niv[v]
             lista = ", ".join(casas) if casas and len(casas) <= 12 else (f"{len(casas)} casas (ver tabla)" if casas else "ninguna")
             tarjetas += f'<div class="sm-card {niv}"><div class="t"><span class="ic" aria-hidden="true">{_ico[niv]}</span>{esc(v)}</div><div class="v">{len(casas)}</div><small>{esc(lista)}</small></div>'
@@ -949,10 +974,10 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
                         hw = max(6.0, wr + 3)
                         micros += (f'<g class="mc"><title>{esc(etiqueta_micro_corte(h))} · {hb(h["a"], True)} · {esc(s["casa"])} · interrupción intermedia con la red caída</title>'
                                    f'<rect class="hit" x="{hx1 + wr / 2 - hw / 2:.1f}" y="{y + 2}" width="{hw:.1f}" height="{RH - 5}"/></g>')
-                svg.append(f'<g class="tg"><title>{esc(tip)}</title><rect class="tl g" x="{x1:.1f}" y="{y + 2}" width="{w:.1f}" height="{RH - 5}" rx="2"/>{rojos}{etiqueta}{micros}</g>')
+                svg.append(f'<g class="tg"><title>{esc(tip)}</title><rect class="tl {"n" if c.get("sin_dato") else "g"}" x="{x1:.1f}" y="{y + 2}" width="{w:.1f}" height="{RH - 5}" rx="2"/>{rojos}{etiqueta}{micros}</g>')
             y += RH
         linea_t = f'<div class="scroll"><svg viewBox="0 0 {X0 + PW + 32} {h_svg}" role="img" aria-label="Cortes de red por casa en la ventana, coloreados por veredicto de respaldo" style="min-width:760px">{"".join(svg)}</svg></div>'
-        leyenda_t = '<div class="legend"><span><svg class="bat-lg" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><rect class="bat" x="0.5" y="0.5" width="9" height="7" rx="1.2"/><rect class="bat-f" x="2" y="2" width="3.5" height="4"/><rect class="bat-f" x="9.5" y="2.5" width="1.5" height="3"/></svg>SOC: carga de la batería al inicio del corte, no es el respaldo (cortes de 5 min o más; * = último dato registrado)</span><span><i class="lg g"></i>✓ Tiempo respaldado (la casa tuvo tensión)</span><span><i class="lg c"></i>✕ Tiempo que vio el cliente (sin tensión)</span><span>la barra completa es el tiempo total sin red</span></div>'
+        leyenda_t = '<div class="legend"><span><svg class="bat-lg" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><rect class="bat" x="0.5" y="0.5" width="9" height="7" rx="1.2"/><rect class="bat-f" x="2" y="2" width="3.5" height="4"/><rect class="bat-f" x="9.5" y="2.5" width="1.5" height="3"/></svg>SOC: carga de la batería al inicio del corte, no es el respaldo (cortes de 5 min o más; * = último dato registrado)</span><span><i class="lg g"></i>✓ Tiempo respaldado (la casa tuvo tensión)</span><span><i class="lg c"></i>✕ Tiempo que vio el cliente (sin tensión)</span><span>la barra completa es el tiempo total sin red</span>' + ('<span><i class="lg n"></i>? Sin dato del respaldo (el inversor dejó de reportar)</span>' if any(c_.get("sin_dato") for R_ in _cs for c_ in R_["cortes"]) else '') + '</div>'
         # baterías: SOC actual de los sistemas por debajo de 50 %, con la reserva marcada
         TODOS_V = list(RS) + list(RB)
         socs = sorted(((R["sys"]["casa"], R["soc_ult"][1]) for R in TODOS_V if R["soc_ult"]), key=lambda x: x[1])
@@ -983,7 +1008,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
         n_baj = sum(1 for _, r in pts if r < YIELD_ALERTA)
         grafico_y = f'<div class="scroll"><svg viewBox="0 0 {XY0 + PY + 20} {14 + len(lan) * LH + 22}" role="img" aria-label="Yield proyectado de cada casa frente al patrón de su región" style="min-width:720px">{"".join(sy)}</svg></div><div class="legend"><span><i class="dotl ok"></i>≥ {YIELD_ALERTA * 100:.0f} % del patrón</span><span><i class="dotl w"></i>▲ por debajo de {YIELD_ALERTA * 100:.0f} % ({n_baj} sistemas)</span><span>línea continua: 100 % del patrón de su región en {mes_largo} · punteada: {YIELD_ALERTA * 100:.0f} %</span></div>'
         # tarjetas por ciudad, con el color de la peor situación de la ciudad
-        _prio = {"g": 0, "w": 1, "c": 2}
+        _prio = {"n": 0, "g": 0, "w": 1, "c": 2}
         tarj_c = ""
         for c in ciudades:
             g = [R for R in RS if R["sys"]["ciudad"] == c]
@@ -1058,7 +1083,8 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
         grafico_soc = f'<div class="scroll"><svg viewBox="0 0 {DX0 + DW + 110} {14 + len(dm) * DH + 22}" role="img" aria-label="Carga de la batería al inicio y al final del corte más largo de cada casa" style="min-width:720px">{"".join(sd_)}</svg></div><div class="legend"><span><i class="dotl hueco"></i>SOC al inicio del corte</span><span><i class="dotl ok"></i>SOC al final</span><span><i class="lg marca"></i>mínimo durante el corte</span><span><i class="lg c"></i>llegó a la reserva ({n_baja_txt})</span><span>línea punteada: reserva {RESERVA:.0f} %</span></div><p class="note">Se dibuja el corte más largo de cada casa entre los de 5 min o más ({len(dm)} casas), ordenadas de menor a mayor carga al inicio. Pasa el cursor sobre una fila para ver el detalle.</p>'
         # cuánto vio la casa en cada corte
         from collections import Counter as _Ctr
-        todos_cc = [(R["sys"]["casa"], c) for R in _cs for c in R["cortes"]]
+        todos_cc = [(R["sys"]["casa"], c) for R in _cs for c in R["cortes"] if not c.get("sin_dato")]      # sin los cortes sin dato del respaldo: sin huecos no es «Sin hueco»
+        n_sd_h = sum(1 for R in _cs for c in R["cortes"] if c.get("sin_dato"))
         todos_c = [c for _, c in todos_cc]
         bins = [("Sin hueco", lambda p: not p), ("Menos de 30 s", lambda p: 0 < p < 30), ("30 s a 2 min", lambda p: 30 <= p < 120), ("2 a 5 min", lambda p: 120 <= p < 300), ("5 min o más", lambda p: p >= 300)]
         cnt = [sum(1 for c in todos_c if f(c.get("perc") or 0)) for _, f in bins]
@@ -1073,7 +1099,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
             niv = "g" if i == 0 else ("a" if i < 3 else ("w" if i == 3 else "c"))
             tip_b = f"{nom}: {n} cortes · " + (casas_b[i] if casas_b[i] else "ninguna casa")
             sh.append(f'<g class="hg"><title>{esc(tip_b)}</title><rect class="hitb" x="0" y="{yy}" width="780" height="24"/><text class="sm" x="4" y="{yy + 15}">{nom}</text><rect class="hb {niv}" x="110" y="{yy + 2}" width="{max(n / mc * 640, 2):.1f}" height="18" rx="3"/><text class="lbl" x="{110 + max(n / mc * 640, 2) + 8:.1f}" y="{yy + 16}">{n}</text></g>')
-        grafico_h = f'<div class="scroll"><svg viewBox="0 0 800 {12 + len(bins) * 28}" role="img" aria-label="Cantidad de cortes según el tiempo que la casa vio la interrupción" style="min-width:560px">{"".join(sh)}</svg></div><p class="note">Cada corte cuenta una vez ({len(todos_c)} en total); pasa el cursor sobre una barra para ver qué casas son. «Tiempo que vio la casa» = suma de los huecos de tensión del medidor solar en ese corte.</p>'
+        grafico_h = f'<div class="scroll"><svg viewBox="0 0 800 {12 + len(bins) * 28}" role="img" aria-label="Cantidad de cortes según el tiempo que la casa vio la interrupción" style="min-width:560px">{"".join(sh)}</svg></div><p class="note">Cada corte cuenta una vez ({len(todos_c)} en total{f"; no cuentan {_pl(n_sd_h, 'corte abierto', 'cortes abiertos')} de inversores que dejaron de reportar, sin dato del respaldo" if n_sd_h else ""}); pasa el cursor sobre una barra para ver qué casas son. «Tiempo que vio la casa» = suma de los huecos de tensión del medidor solar en ese corte.</p>'
         # ---- cortes por hora del día: cuántas casas perdieron la red en cada hora de la ventana
         n_h = int(round((W1 - W0) / 3600000))
         por_hora = [[] for _ in range(n_h)]
@@ -1129,10 +1155,12 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
                     cobs_ = [c["cob"] for c in mis if c.get("cob") is not None]
                     v = min(cobs_) if cobs_ else None
                     niv = "n" if v is None else ("g" if v >= 99 else ("w" if v >= 90 else "c"))
+                    if v is None and any(c.get("sin_dato") for c in mis):
+                        niv = "sd"                 # corte abierto de un inversor que dejó de reportar: sin dato del respaldo (no es «la casa no tuvo ese corte»)
                     vio_ = sum(c.get("perc") or 0 for c in mis)
-                    tip = f'{R["sys"]["casa"]} · {_nc(e["ciudad"])} {hbd(e["ini"])} · respaldo {dec(v, 1) + " %" if v is not None else "sin dato"} · la casa vio {fmt(vio_) if vio_ else "0 s"}'
+                    tip = f'{R["sys"]["casa"]} · {_nc(e["ciudad"])} {hbd(e["ini"])} · respaldo {dec(v, 1) + " %" if v is not None else "sin dato"} · la casa vio {fmt(vio_) if vio_ else ("sin dato" if niv == "sd" else "0 s")}'
                     shm.append(f'<g><title>{esc(tip)}</title><rect class="hm {niv}" x="{x + 1}" y="{yy + 1}" width="{CWc - 2}" height="{CHc - 2}" rx="2"/><text class="hmt {niv}" x="{x + CWc / 2:.1f}" y="{yy + 14}" text-anchor="middle">{(dec(v, 1) if 97 <= v < 100 else dec(v, 0)) if v is not None else "—"}</text></g>')
-            grafico_hm = f'<div class="scroll"><svg viewBox="0 0 {LX + len(evs) * CWc + 8} {TY + len(casas_hm) * CHc + 6}" role="img" aria-label="Porcentaje de respaldo de cada casa en cada evento de red" style="width:{LX + len(evs) * CWc + 8}px;min-width:0;max-width:none">{"".join(shm)}</svg></div><div class="legend"><span><i class="lg g"></i>✓ 99 % o más</span><span><i class="lg w"></i>▲ 90 a 99 %</span><span><i class="lg c"></i>✕ menos de 90 %</span><span><i class="lg vacia"></i>la casa no tuvo ese corte</span><span>cada celda es el % de respaldo del corte; incluye todos los eventos de red de la ventana</span></div>'
+            grafico_hm = f'<div class="scroll"><svg viewBox="0 0 {LX + len(evs) * CWc + 8} {TY + len(casas_hm) * CHc + 6}" role="img" aria-label="Porcentaje de respaldo de cada casa en cada evento de red" style="width:{LX + len(evs) * CWc + 8}px;min-width:0;max-width:none">{"".join(shm)}</svg></div><div class="legend"><span><i class="lg g"></i>✓ 99 % o más</span><span><i class="lg w"></i>▲ 90 a 99 %</span><span><i class="lg c"></i>✕ menos de 90 %</span><span><i class="lg vacia"></i>la casa no tuvo ese corte</span>' + ('<span><i class="lg n"></i>— sin dato del respaldo (el inversor dejó de reportar)</span>' if any(c_.get("sin_dato") for R_ in casas_hm for c_ in R_["cortes"]) else '') + '<span>cada celda es el % de respaldo del corte; incluye todos los eventos de red de la ventana</span></div>'
         # ---- hora en que la batería llegó a 99 % (producción limitada)
         d_ult = dias[-1][0]
         _ll_info = {}
@@ -1221,7 +1249,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
         # ---- reporte de interrupciones: tarjetas por ciudad y línea de tiempo de eventos de red
         tarj_c_int, grafico_ev = "", ""
         if getattr(args, "solo_interrupciones", False):
-            _prio = {"g": 0, "w": 1, "c": 2}
+            _prio = {"n": 0, "g": 0, "w": 1, "c": 2}
             for c in ciudades:
                 g = [R for R in RS if R["sys"]["ciudad"] == c]
                 con = [R for R in g if R["cortes"]]
@@ -1322,7 +1350,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
     <h3>Por ciudad</h3>
     <div class="sema">{tarj_c}</div>
     {mapa_blq}
-    {('<h3>Cortes de red en la ventana, por casa</h3>' + linea_t + leyenda_t + '<p class="note">Cada barra es un corte: su largo es el tiempo total sin red, en verde lo que la casa estuvo respaldada y en rojo los tramos en que el cliente vio la interrupción (huecos de tensión del medidor solar). Pasa el cursor para ver la duración, el tiempo que vio la casa, su % de respaldo y el veredicto. Los cortes y huecos de segundos se dibujan con un ancho mínimo para que se vean.</p>') if _cs else ''}
+    {('<h3>Cortes de red en la ventana, por casa</h3>' + linea_t + leyenda_t + '<p class="note">Cada barra es un corte: su largo es el tiempo total sin red, en verde lo que la casa estuvo respaldada y en rojo los tramos en que el cliente vio la interrupción (huecos de tensión del medidor solar). Pasa el cursor para ver la duración, el tiempo que vio la casa, su % de respaldo y el veredicto. Los cortes y huecos de segundos se dibujan con un ancho mínimo para que se vean.' + (' En gris, los cortes abiertos de inversores que dejaron de reportar y no dejaron huecos en el medidor solar: no se sabe si la casa estuvo respaldada.' if any(c_.get("sin_dato") for R_ in _cs for c_ in R_["cortes"]) else '') + '</p>') if _cs else ''}
     {('<h3>Respaldo de cada casa en los eventos de red</h3>' + grafico_hm) if grafico_hm else ''}
     {('<h3>Cuánto vio la casa en cada corte</h3>' + grafico_h) if _cs else ''}
     {('<h3>Batería durante el corte más largo de cada casa</h3>' + grafico_soc) if _cs else ''}
@@ -1447,7 +1475,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
     <div class="sema">{tarj_c_int}</div>
     {mapa_blq}
     {('<h3>Eventos de red del día</h3>' + grafico_ev) if grafico_ev else ''}
-    {('<h3>Cortes de red de hoy, por casa</h3>' + linea_t + leyenda_t + '<p class="note">Cada barra es un corte: su largo es el tiempo total sin red, en verde lo que la casa estuvo respaldada y en rojo los tramos en que el cliente vio la interrupción (huecos de tensión del medidor solar). Pasa el cursor para ver la duración, el tiempo que vio la casa, su % de respaldo y el veredicto. Los cortes y huecos de segundos se dibujan con un ancho mínimo para que se vean.</p>') if _cs else ''}
+    {('<h3>Cortes de red de hoy, por casa</h3>' + linea_t + leyenda_t + '<p class="note">Cada barra es un corte: su largo es el tiempo total sin red, en verde lo que la casa estuvo respaldada y en rojo los tramos en que el cliente vio la interrupción (huecos de tensión del medidor solar). Pasa el cursor para ver la duración, el tiempo que vio la casa, su % de respaldo y el veredicto. Los cortes y huecos de segundos se dibujan con un ancho mínimo para que se vean.' + (' En gris, los cortes abiertos de inversores que dejaron de reportar y no dejaron huecos en el medidor solar: no se sabe si la casa estuvo respaldada.' if any(c_.get("sin_dato") for R_ in _cs for c_ in R_["cortes"]) else '') + '</p>') if _cs else ''}
     {('<h3>Respaldo de cada casa en los eventos de red</h3>' + grafico_hm) if grafico_hm else ''}
     {('<h3>Cuánto vio la casa en cada corte</h3>' + grafico_h) if _cs else ''}
     {('<h3>Batería durante el corte más largo de cada casa</h3>' + grafico_soc) if _cs else ''}
@@ -1456,8 +1484,8 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
   </div>
 </section>''' if VISUAL else ""
         # ---- estado actual de los sistemas de las ciudades afectadas y respuesta del respaldo en cada evento
-        _sev = {"Sin respaldo": 4, "Caída durante el respaldo": 3, "Retardo de transferencia": 2, "Respaldo total con transferencia": 1, "Respaldo total": 0}
-        _corto = {"Sin respaldo": "Sin respaldo", "Caída durante el respaldo": "Caída durante", "Retardo de transferencia": "Retardo", "Respaldo total con transferencia": "Con transferencia", "Respaldo total": "Respaldo total"}
+        _sev = {"Sin respaldo": 4, "Caída durante el respaldo": 3, "Retardo de transferencia": 2, VEREDICTO_SIN_DATO: 1.5, "Respaldo total con transferencia": 1, "Respaldo total": 0}
+        _corto = {"Sin respaldo": "Sin respaldo", "Caída durante el respaldo": "Caída durante", "Retardo de transferencia": "Retardo", "Respaldo total con transferencia": "Con transferencia", "Respaldo total": "Respaldo total", VEREDICTO_SIN_DATO: "Sin dato"}
         _niv_v = {"Caída durante el respaldo": "crit", "Sin respaldo": "crit", "Retardo de transferencia": "warn", "Respaldo total con transferencia": "okp", "Respaldo total": "okp"}
         _modo = {"normal": ("okp", "operando"), "throttled": ("okp", "operando"), "standby": ("warn", "en espera"), "activating": ("warn", "activando"), "fault": ("crit", "falla"), "alarm": ("crit", "alarma"), "shutting_down": ("warn", "apagándose")}
         ciu_af = [c for c in ciudades if any(R["sys"]["ciudad"] == c and (R["cortes"] or R["en_curso"]) for R in RS)]
@@ -1508,7 +1536,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
             if R["cortes"]:
                 u_ = max(R["cortes"], key=lambda c: c["a"])
                 vr_ = u_.get("veredicto") or ""
-                vio_ = "sin hueco" if not u_.get("perc") else "vio " + fmt(u_["perc"])
+                vio_ = "sin dato" if u_.get("sin_dato") else ("sin hueco" if not u_.get("perc") else "vio " + fmt(u_["perc"]))
                 resp_c = _pill(_niv_v.get(vr_, "off"), _corto.get(vr_, vr_)) + f"<small>{hb(u_['a'])} · {vio_}</small>"
             else:
                 resp_c = _pill("off", "sin corte hoy")
@@ -1537,7 +1565,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
                 for i in range(n_c):
                     if i < len(cs_):
                         c_ = cs_[i]; vr_ = c_.get("veredicto") or ""
-                        vio_ = "sin hueco" if not c_["perc"] else "vio " + fmt(c_["perc"])
+                        vio_ = "sin dato" if c_.get("sin_dato") else ("sin hueco" if not c_["perc"] else "vio " + fmt(c_["perc"]))
                         celdas += f'<td>{_pill(_niv_v.get(vr_, "off"), _corto.get(vr_, vr_))}<small>{hb(c_["a"], True)} · sin red {fmt(c_["dur"] or 0)}</small><small>{vio_}</small></td>'
                     else:
                         celdas += "<td>—</td>"
@@ -1551,12 +1579,14 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
                 m_ = marcas.setdefault((R_["sys"]["marca"] or "SIN MARCA").title(), dict(sis=set(), n=0, v=collections.Counter(), vio=[]))
                 m_["sis"].add(id(R_))
                 for c_ in cs_:
-                    m_["n"] += 1; m_["v"][c_.get("veredicto")] += 1; m_["vio"].append(c_["perc"])
+                    m_["n"] += 1; m_["v"][c_.get("veredicto")] += 1
+                    if not c_.get("sin_dato"):
+                        m_["vio"].append(c_["perc"])
             rows_m = []
             for mk, m_ in sorted(marcas.items(), key=lambda kv: -len(kv[1]["sis"])):
                 v_ = m_["v"]
-                rows_m.append(f'<tr><td><b>{esc(mk)}</b></td><td class="n">{len(m_["sis"])}</td><td class="n">{m_["n"]}</td><td class="n">{v_["Respaldo total"]}</td><td class="n">{v_["Respaldo total con transferencia"]}</td><td class="n">{v_["Retardo de transferencia"]}</td><td class="n">{v_["Caída durante el respaldo"]}</td><td class="n">{v_["Sin respaldo"]}</td><td class="n">{fmt(st.median(m_["vio"])) if m_["vio"] else "—"}</td></tr>')
-            m_head = '<th>Marca</th><th class="n">Sistemas</th><th class="n">Cortes</th><th class="n">Respaldo<br>total</th><th class="n">Con<br>transferencia</th><th class="n">Retardo</th><th class="n">Caída<br>durante</th><th class="n">Sin<br>respaldo</th><th class="n">Tiempo que vio<br>la casa (mediana)</th>'
+                rows_m.append(f'<tr><td><b>{esc(mk)}</b></td><td class="n">{len(m_["sis"])}</td><td class="n">{m_["n"]}</td><td class="n">{v_["Respaldo total"]}</td><td class="n">{v_["Respaldo total con transferencia"]}</td><td class="n">{v_["Retardo de transferencia"]}</td><td class="n">{v_["Caída durante el respaldo"]}</td><td class="n">{v_["Sin respaldo"]}</td><td class="n">{v_[VEREDICTO_SIN_DATO] or "—"}</td><td class="n">{fmt(st.median(m_["vio"])) if m_["vio"] else "—"}</td></tr>')
+            m_head = '<th>Marca</th><th class="n">Sistemas</th><th class="n">Cortes</th><th class="n">Respaldo<br>total</th><th class="n">Con<br>transferencia</th><th class="n">Retardo</th><th class="n">Caída<br>durante</th><th class="n">Sin<br>respaldo</th><th class="n">Sin<br>dato</th><th class="n">Tiempo que vio<br>la casa (mediana)</th>'
             r_head = '<th>Sistema</th>' + "".join(f'<th>Corte {i + 1}<br>veredicto · inicio · sin red · tiempo que vio la casa</th>' for i in range(n_c)) + '<th class="n">SOC<br>antes → después</th>'
             fin_e = "en curso" if e["fin"] is None else hb(e["fin"])
             # sistemas cuyos cortes duraron mucho menos que el evento: otra alimentación (microcortes propios); se muestran pero no representan al conjunto
@@ -1572,12 +1602,12 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
                 continue
             for R_, c_ in sorted(e["m"], key=lambda x: x[1]["a"]):
                 s_ = R_["sys"]; vr_ = c_.get("veredicto") or ""
-                vio_ = "sin hueco" if not c_["perc"] else "vio " + fmt(c_["perc"])
+                vio_ = "sin dato" if c_.get("sin_dato") else ("sin hueco" if not c_["perc"] else "vio " + fmt(c_["perc"]))
                 fin_c = "en curso" if c_["b"] is None else hb(c_["b"], True)
                 soc_a = ("—" if c_.get("soc0") is None else f'{c_["soc0"]:.0f}') + " → " + ("—" if c_.get("soc1") is None else f'{c_["soc1"]:.0f}') + " %"
                 rows_a.append(f'<tr class="{"r0" if c_["b"] is None else ""}"><td><b>{esc(s_["casa"])}</b><small>{esc(_nc(s_["ciudad"]))} · {esc(s_["marca"].title())} {esc(s_["modelo"])} · serie {esc(R_["inv_name"] or "—")}</small></td>'
                               f'<td>{hb(c_["a"], True)}{"≈" if c_.get("estimado") else ""} → {fin_c}<small>sin red {fmt(c_["dur"] or 0)}</small></td>'
-                              f'<td>{_pill(_niv_v.get(vr_, "off"), _corto.get(vr_, vr_))}<small>{vio_}{" · provisional: el corte sigue abierto" if c_.get("abierto") else ""}</small></td><td class="n">{soc_a}</td></tr>')
+                              f'<td>{_pill(_niv_v.get(vr_, "off"), _corto.get(vr_, vr_))}<small>{vio_}{(" · " + _nota_abierto(c_)) if c_.get("abierto") else ""}</small></td><td class="n">{soc_a}</td></tr>')
         sec_aisl = ""
         if rows_a:
             a_head = '<th>Sistema</th><th>Corte<br>inicio → fin</th><th>Respaldo<br>veredicto · tiempo que vio la casa</th><th class="n">SOC<br>antes → después</th>'
@@ -1653,7 +1683,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
 '''
     with open(args.salida, "w", encoding="utf8") as f:
         f.write(pagina)
-    resumen = dict(titulo=titulo, ventana=[h_ini, h_fin], es_lunes=es_lunes, sistemas=n_sys, excluidos=[f"{c} · {k}: {m}" for c, k, m in EXCLUIDOS], eventos_descartados=[f"{c} · {k}: {tp} del {hbd(a)} ({m})" for c, k, tp, a, m in EVENTOS_DESCARTADOS], solo_baterias=[R["sys"]["casa"] for R in RB], con_cortes=len(con_cortes), cortes=total_cortes, eventos=len(EV), en_curso=[R["sys"]["casa"] for R in en_curso],
+    resumen = dict(titulo=titulo, ventana=[h_ini, h_fin], es_lunes=es_lunes, sistemas=n_sys, excluidos=[f"{c} · {k}: {m}" for c, k, m in EXCLUIDOS], eventos_descartados=[f"{c} · {k}: {tp} del {hbd(a)} ({m})" for c, k, tp, a, m in EVENTOS_DESCARTADOS], solo_baterias=[R["sys"]["casa"] for R in RB], con_cortes=len(con_cortes), cortes=total_cortes, eventos=len(EV), en_curso=[R["sys"]["casa"] for R in en_curso], en_curso_sin_reporte=[R["sys"]["casa"] for R in en_curso if R.get("sin_reporte")], cortes_sin_dato_respaldo=sum(1 for R in RS for c in R["cortes"] if c.get("sin_dato")),
                    pv_kwh=round(pv_total), meta_gen_kwh=round(pv_pat) if pv_pat else None, yield_anual=round(yield_flota) if yield_flota else None, cobertura_pct=round(cob_flota, 1) if cob_flota is not None else None, exp_kwh=round(exp_tot), imp_kwh=round(imp_tot), puntos=[f"{t}: {x}" for n, t, x in P])
     with open(args.json, "w", encoding="utf8") as f:
         json.dump(resumen, f, ensure_ascii=False, indent=1)
