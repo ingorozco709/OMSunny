@@ -1469,7 +1469,7 @@ Reportes Operativos Periódicos.
 
 **Efecto (4-dic):**
 - Con los datos de las 08:32 (lo que habría visto la rutina): antes, 11 de 53 con cortes, 13 cortes, 9 en curso y respaldo de 99,1 %; ahora, 24 con cortes, 26 cortes y 22 en curso (13 de ellos sin reporte), y el punto de respaldo dice «No se midió el respaldo de 13 cortes abiertos».
-- Con los datos completos (desde las 09:01), publicado en el artifact fijo como versión 140: 24 de 53 con cortes (29 sin cortes), 26 cortes en 3 eventos, 22 sin red al corte (la regla vieja solo contaba 8), respaldo de 44,3 % (11 de 26 cortes sin ningún hueco) y 17 sistemas con la batería en reserva durante un corte (el reporte de las 7:00 decía 4).
+- Con los datos completos (desde las 09:01), republicado en el artifact fijo del reporte diario: 24 de 53 con cortes (29 sin cortes), 26 cortes en 3 eventos, 22 sin red al corte (la regla vieja solo contaba 8), respaldo de 44,3 % (11 de 26 cortes sin ningún hueco) y 17 sistemas con la batería en reserva durante un corte (el reporte de las 7:00 decía 4).
 
 **Pendiente (decisión del usuario):** la «causa» de una caída con la batería en 20 % dice «revisar inversor», porque la batería agotada se define con SOC de 12 % o menos (`SOC_AGOTADA`), aunque 20 % es el piso de reserva. No se cambió.
 
