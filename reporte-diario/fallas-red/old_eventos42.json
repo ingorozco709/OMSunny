@@ -1,0 +1,346 @@
+[
+[
+"Inicio",
+"Ciudad",
+"Qué pasó",
+"Fases con tensión baja o ausente",
+"Casas",
+"Sin respaldo o sin tensión"
+],
+[
+"5 jun 17:34",
+"Turbaco",
+"Otras señales: regreso con tensión baja",
+"1+2",
+"1",
+"0"
+],
+[
+"7 jun 17:27",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"0"
+],
+[
+"17 jun 14:45",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"0"
+],
+[
+"9 jul 05:26",
+"Cali",
+"Por fases o bajando la tensión, sin corte total",
+"2 (11) · 3 (11) · 1+2 (11)",
+"22",
+"18"
+],
+[
+"23 jul 11:08",
+"Barranquilla",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"1"
+],
+[
+"30 jul 10:20",
+"Barranquilla",
+"Por fases o bajando la tensión, sin corte total",
+"1",
+"1",
+"0"
+],
+[
+"16 ago 21:40",
+"Cali",
+"Otras señales: regreso con tensión baja",
+"1+2 (11) · 1+3 (11)",
+"24",
+"3"
+],
+[
+"16 ago 21:53",
+"Cali",
+"Otras señales: regreso con tensión baja",
+"1+3",
+"3",
+"2"
+],
+[
+"16 ago 22:53",
+"Cali",
+"Otras señales: regreso con tensión baja",
+"3",
+"24",
+"17"
+],
+[
+"17 ago 08:56",
+"Cali",
+"Por fases o bajando la tensión, sin corte total",
+"3",
+"1",
+"0"
+],
+[
+"21 ago 17:31",
+"Cartagena",
+"Por fases o bajando la tensión",
+"1+2",
+"1",
+"0"
+],
+[
+"22 ago 00:49",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"1"
+],
+[
+"22 ago 00:53",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"1"
+],
+[
+"26 ago 11:42",
+"Barranquilla",
+"Por fases o bajando la tensión",
+"1+2 (2) · 1",
+"3",
+"0"
+],
+[
+"27 ago 23:02",
+"Barranquilla",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"3",
+"0"
+],
+[
+"28 ago 17:49",
+"Barranquilla",
+"Otras señales: regreso con tensión baja",
+"2+3",
+"4",
+"1"
+],
+[
+"28 ago 20:28",
+"Barranquilla",
+"Por fases o bajando la tensión",
+"1+2 (3)",
+"3",
+"0"
+],
+[
+"29 ago 14:24",
+"Barranquilla",
+"Por fases o bajando la tensión, sin corte total",
+"1+2+3",
+"1",
+"0"
+],
+[
+"31 ago 10:59",
+"Barranquilla",
+"Por fases o bajando la tensión, sin corte total",
+"1+2+3",
+"1",
+"0"
+],
+[
+"2 sep 12:48",
+"Barranquilla",
+"Por fases o bajando la tensión, sin corte total",
+"2+3 (2)",
+"1",
+"1"
+],
+[
+"2 sep 14:46",
+"Barranquilla",
+"Por fases o bajando la tensión, sin corte total",
+"2+3",
+"1",
+"0"
+],
+[
+"3 sep 11:06",
+"Barranquilla",
+"Por fases o bajando la tensión, sin corte total",
+"2+3 · 1+2+3",
+"1",
+"0"
+],
+[
+"6 sep 18:50",
+"Cartagena",
+"Por fases o bajando la tensión",
+"2",
+"1",
+"1"
+],
+[
+"20 sep 01:43",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"1"
+],
+[
+"26 sep 10:49",
+"Cartagena",
+"Por fases o bajando la tensión",
+"1",
+"1",
+"1"
+],
+[
+"1 oct 06:06",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"2",
+"2"
+],
+[
+"1 oct 09:46",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"0"
+],
+[
+"2 oct 08:50",
+"Barranquilla",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"1"
+],
+[
+"3 oct 10:07",
+"Cali",
+"Otras señales: regreso con tensión baja",
+"2 (11) · 3 (11)",
+"24",
+"22"
+],
+[
+"7 oct 11:17",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"1"
+],
+[
+"7 oct 14:22",
+"Barranquilla",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"0"
+],
+[
+"7 oct 14:27",
+"Barranquilla",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"1"
+],
+[
+"9 oct 16:46",
+"Cartagena",
+"Otras señales: regreso con tensión baja",
+"1+2",
+"1",
+"0"
+],
+[
+"9 oct 16:56",
+"Cartagena",
+"Por fases o bajando la tensión",
+"1+2",
+"1",
+"1"
+],
+[
+"15 oct 05:53",
+"Cali",
+"Por fases o bajando la tensión, sin corte total",
+"1+2",
+"1",
+"0"
+],
+[
+"22 oct 16:04",
+"Turbaco",
+"Otras señales: regreso con tensión baja",
+"—",
+"16",
+"9"
+],
+[
+"24 oct 19:17",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"0"
+],
+[
+"7 nov 19:50",
+"Cali",
+"Por fases o bajando la tensión, sin corte total",
+"1+3",
+"1",
+"0"
+],
+[
+"9 nov 22:13",
+"Barranquilla",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"1",
+"1"
+],
+[
+"19 nov 19:57",
+"Turbaco",
+"Otras señales: regreso con tensión baja",
+"1+3 (7) · 1+2 (7) · 2+3 (2)",
+"16",
+"0"
+],
+[
+"19 nov 21:56",
+"Turbaco",
+"Por fases o bajando la tensión",
+"3 (7) · 2 (5) · 1 (4)",
+"16",
+"7"
+],
+[
+"20 nov 20:41",
+"Cali",
+"Otras señales: neutro faltante o secuencia de fases",
+"—",
+"24",
+"22"
+]
+]
