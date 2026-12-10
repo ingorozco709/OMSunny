@@ -1474,3 +1474,54 @@ Reportes Operativos Periódicos.
 **Pendiente (decisión del usuario):** la «causa» de una caída con la batería en 20 % dice «revisar inversor», porque la batería agotada se define con SOC de 12 % o menos (`SOC_AGOTADA`), aunque 20 % es el piso de reserva. No se cambió.
 
 **Dónde está:** `reporte-diario/` (rama `claude/loving-hawking-iwftvn`); README, «Corte en curso» y «Sin dato del respaldo».
+
+## 2026-12-10 — El cambio de inversor de la Casa 205 del 9-dic sale del reporte (a pedido del usuario)
+
+**Aplica a:** Generador de Reportes Operativos Periódicos, Analista de Disponibilidad y Reportes, Monitor de Salud de Flota.
+
+**Instrucción del usuario (10-dic):** «Ese corte de la 205 fue porq estábamos cambiando el inversor, por favor sácalo del reporte», respuesta a mi pregunta de si el corte y los huecos de tensión de la Casa 205 del 9-dic eran pruebas del equipo.
+
+**Qué la originó:** el reporte de las 7:00 del 10-dic traía en la Casa 205 (Terra by Kaia, Barranquilla) un corte de red de 22 min 10 s (9-dic de 15:25 a 15:47, respaldo 100 %) y, antes, cinco huecos de tensión del medidor solar sin corte de red asociado (de 14:06 a 15:07; el mayor, de 14:28:37 a 14:45:23, 16 min 46 s). Era el cambio del inversor de la casa: trabajo del equipo, no una falla de la red.
+
+**Regla:** el corte y los huecos de tensión de la Casa 205 del 9-dic no cuentan. Se descartan por evento con `eventos_fuera` (no sale la casa del reporte), igual que las pruebas de la misma casa del 1-dic y la instalación del VTI de la Casa 48PC el 26-nov.
+
+**Cómo se aplicó:** `reporte-diario/exclusiones.json`, `eventos_fuera`: Casa 205, del 9-dic 14:00 al 9-dic 16:00 (hora de Bogotá, `hasta` excluido). Los seis eventos (el corte y los cinco huecos) quedan en `eventos_descartados` del resumen JSON y no salen en el HTML.
+
+**Efecto (ventana del 10-dic 07:00):** el reporte pasa de 1 corte de red (el de la Casa 205) a ninguno: «Ningún sistema registró cortes de red en la ventana», sin puntos de respaldo.
+
+**Dónde está:** `reporte-diario/exclusiones.json` (`eventos_fuera`); README, `eventos_fuera`.
+
+## 2026-12-10 — Las Casas 2 BAQ, 6, 37, 86 CR y 300 entran al reporte (a pedido del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (10-dic):** «Por favor incluye en el reporte las casas que actualmente estaban quedando excluidas, ya pasaron la etapa de pruebas». Después pregunté si las dejaba fijas en el reporte de cada mañana (subiendo el cambio a la rama del generador y actualizando la rutina de las 6:50) y el usuario respondió «Si por favor».
+
+**Qué la originó:** el reporte tenía 53 sistemas y su campo `excluidos` listaba, además de los dos pilotos (Promigas y HUAWEI), cinco casas como «casa nueva en pruebas y estabilización»: Casas 2 BAQ, 6, 37, 86 CR y 300. Terminaron su periodo de pruebas.
+
+**Regla:** las cinco son sistemas con FV normales del reporte desde el 10-dic: generación, yield y % del patrón, exportación, baterías, comunicación, cortes y mapa. Los pilotos siguen excluidos. La regla del 20-oct sigue para las casas que aparezcan después: no entran hasta que el usuario lo pida.
+
+**Cómo se aplicó:**
+- `potencia_instalada.json`: las cinco con su kWp (ver la entrada siguiente), así que no pasan por `"incluir"`.
+- `README.md`: las cinco casas, la meta de diciembre (de 928 a 1050 kWh/día) y los 58 sistemas.
+- Rutina diaria (prompt): 58 sistemas, las cinco casas como sistemas incluidos y `excluidos` solo con los pilotos.
+
+**Efecto (ventana del 10-dic 07:00):** `sistemas` 53 → 58 y `excluidos` solo con los dos pilotos; `solo_baterias` vacío. Meta de generación de diciembre 928 → 1050 kWh; generación 885 kWh (84 % de la meta); yield proyectado 1037 de 1193 (87 %) en 56 sistemas con datos; cobertura 66,5 %. La Casa 300 estaba sin comunicación al cierre de la ventana (sin cierre diario del medidor: no suma generación y aparece en «Comunicación»).
+
+**Dónde está:** `reporte-diario/potencia_instalada.json`; README; rutina diaria (prompt).
+
+## 2026-12-10 — kWp de las Casas 6, 300, 37, 86 CR y 2 BAQ (datos del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (10-dic):** «Casa 37 (5,35kwp), casa 86( 8,33kwp), Casa 2 palmeras (6,54kwp)», en respuesta a mi aviso de que tres de las cinco casas incluidas no tenían kWp.
+
+**Qué la originó:** al incluir las cinco casas, solo las Casas 6 y 300 tenían kWp (8,925 y 5,95, de `Casas_V4.xlsx` del 3-dic). La generación de las otras tres sumaba en el total, pero su kWp no entraba a la meta (que se calcula con los kWp), y el reporte marcó «✓ 90 %» de una meta de 980 kWh: un % inflado por ese desfase.
+
+**Regla:** las cinco casas quedan con kWp: Casa 6 (Palmeras) 8,925, Casa 300 (Terra by Kaia) 5,95, Casa 37 5,35, Casa 86 CR 8,33 y Casa 2 BAQ (Las Palmeras) 6,54; suman 35,1 kWp. Tienen yield, % del patrón y cuentan en la meta del portafolio. Los tres últimos valores son los que dio el usuario. Una casa incluida sin kWp suma su generación pero no su meta, así que el % de la meta puede salir inflado mientras no se registre su kWp.
+
+**Cómo se aplicó:** `reporte-diario/potencia_instalada.json`: `"casa 6": 8.925`, `"casa 300": 5.95`, `"casa 37": 5.35`, `"casa 86 cr": 8.33` y `"casa 2 (barranquilla)": 6.54` (con la ciudad en la clave solo la Casa 2, porque ese nombre también existe en Cali). La Casa 6 sale como 8,93 kWp en el reporte.
+
+**Efecto (ventana del 10-dic 07:00):** la meta de generación de diciembre pasó de 928 a 980 kWh con las Casas 6 y 300 y a 1050 con las cinco; la generación (885 kWh) es el 84 % de la meta, no el 90 % de la versión anterior. Con las cinco casas el reporte cuenta 58 sistemas.
+
+**Dónde está:** `reporte-diario/potencia_instalada.json`; README.
