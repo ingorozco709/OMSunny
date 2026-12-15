@@ -307,3 +307,29 @@ sesión, pendientes para el equipo (redactados para que los haga una persona) y 
 análisis. Corto y con la hora de corte. Cuando el usuario informe la causa de un caso (por
 ejemplo, un mantenimiento programado del OR), se reclasifica ese caso y se vigila su reconexión.
 Rigen las reglas de alcance, vocabulario y solo lectura ya registradas.
+
+## 2026-12-15 — Entrega de datos de medidores e inversores: lotes de 5 min con datos minutales
+
+**Aplica a:** Monitor de Salud de Flota, Analista de Disponibilidad y Reportes y Líder de
+Diagnóstico de Fallas.
+
+**Hecho (explicado por el usuario y verificado en Metrum):** los medidores cargan datos cada 5
+min y entregan los datos minutales de ese periodo. Verificado el 2026-12-15: el último punto de
+los 116 medidores con datos y de los 59 inversores al día cayó en múltiplos de 5 min. Como cada
+lote llega unos 3 min después de su cierre, la edad normal del último punto va de 3 a 8 min.
+
+**Reemplaza:** la parte de la regla "Start" que marcaba como atrasado todo equipo con más de 8
+min sin dato "porque la cadencia normal es 1 min". Esa cadencia es la de los datos, no la de la
+entrega.
+
+**Regla:**
+- Un último dato de hasta 15 min es normal (a lo sumo un lote atrasado) y no se reporta.
+- Entre 15 y 30 min: "atrasado" (faltan 2 o más lotes). Más de 30 min: "sin dato reciente"
+  (regla del 2026-09-29).
+- La interrupción del OR no se ve en tiempo real en el medidor de red: si el medidor se queda sin
+  suministro, su lote queda incompleto y los eventos `po`/`pr`, el voltaje en 0 y
+  `FlagStaProf` = 128 se entregan después, cuando el medidor vuelve, con la hora al segundo. En
+  tiempo real el aislamiento se detecta con `voltGridA/B/C` < 5 V del inversor; el medidor de
+  red lo confirma después y da los tiempos exactos.
+- Con un medidor sin datos nuevos no se concluye que la red está bien ni mal: se espera al
+  siguiente lote o se revisa el inversor.
