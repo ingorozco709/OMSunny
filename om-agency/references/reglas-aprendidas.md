@@ -270,3 +270,40 @@ Reportes Operativos Periódicos.
 - Casa 447p solo tiene baterías instaladas y se excluye de generación, yield y cobertura.
 - Si a un medidor le falta el cierre diario, la generación de esa casa queda sin calcular ("sin
   cierre diario del medidor"); no se reemplaza por otro dato.
+
+## 2026-12-15 — Palabra clave "Start": estado de operación en tiempo real
+
+**Aplica a:** Monitor de Salud de Flota, Analista de Disponibilidad y Reportes y Líder de
+Diagnóstico de Fallas (cuando haya casos que explicar).
+
+**Regla (instrucción del usuario):** cuando el usuario escriba solo "Start" (sin distinguir
+mayúsculas), consultar Metrum en ese momento y entregar cómo están operando los sistemas del
+portafolio Sunny, sin pedir confirmaciones ni datos adicionales. Cada "Start" es una consulta
+nueva: no se reutilizan datos de un chequeo anterior.
+
+**Qué se hace:**
+1. Inventario completo de dispositivos, paginado hasta `hasNext=false`. Se excluyen los pilotos
+   y se agrupa por gateway, con el nombre de la casa (`spcus`) y la zona como identificador. Los
+   equipos cuyo atributo `gateway` apunta a un gateway que ya no existe, o que llevan días sin
+   datos mientras la casa tiene otro equipo activo, se tratan como retirados: no cuentan en los
+   totales y se listan como tarea del equipo.
+2. Último valor de cada equipo y datos de hoy (00:00 hora Bogotá hasta la hora de corte).
+3. Estado por casa, evaluando por separado la frescura del voltaje de cada medidor y del
+   inversor (no solo el heartbeat `activityState`): normal; aislada (`voltGridA/B/C` < 5 V en las
+   tres fases); parcial o sin comunicación (algún equipo con más de 8 min sin dato, porque la
+   cadencia normal es 1 min). Antes de concluir "sin comunicación" volver a consultar: los datos
+   a veces llegan con retraso y se recuperan después.
+4. Eventos de hoy: `po`/`pr` y `FlagStaProf` ≠ 0 del medidor de red (interrupciones del OR),
+   con tiempo sin tensión y % de respaldo según la regla del 2026-10-05.
+5. Totales del conjunto de sistemas: potencia AC de los inversores, demanda de los clientes,
+   importación y exportación de red, SOC promedio y casas con batería en su piso. Signo de la
+   potencia de batería por marca: Deye negativo = carga; Livoltek y Huawei positivo = carga.
+   La generación diaria, el yield y la cobertura no se calculan en tiempo real (dependen del
+   cierre de las 00:00).
+
+**Cómo se entrega:** en el chat, con el formato de los reportes de estado: titular con la
+conclusión, tabla de indicadores, qué pasó o qué cambió respecto al "Start" anterior de la
+sesión, pendientes para el equipo (redactados para que los haga una persona) y límites del
+análisis. Corto y con la hora de corte. Cuando el usuario informe la causa de un caso (por
+ejemplo, un mantenimiento programado del OR), se reclasifica ese caso y se vigila su reconexión.
+Rigen las reglas de alcance, vocabulario y solo lectura ya registradas.
