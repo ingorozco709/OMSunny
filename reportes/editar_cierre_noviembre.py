@@ -156,11 +156,11 @@ GEN = tarjeta(
 
 VTI = tarjeta(
     960, X[2], 308, W, "VTI instalados", "Casas con VTI al 16 dic",
-    num(cnt(40, 0, "40"), "de 50"),
-    barra("var(--bess)", 0.8, 100),
-    chip("warn", "Faltan 10"),
+    num(cnt(41, 0, "41"), "de 50"),
+    barra("var(--bess)", 0.82, 100),
+    chip("warn", "Faltan 9"),
     "Meta: 50 VTI instalados",
-    "13 de las 53 casas sin VTI")
+    "40 en las 53 + Casa 300 (dic)")
 
 MTTO = tarjeta(
     1080, X[3], 308, W, "Mantenimientos", "Ejecutados en noviembre",
@@ -181,14 +181,14 @@ p = una(p, '<div style="font-size:23px;line-height:1.27;color:var(--tx2)">\n<div
         '<div style="font-size:21px;line-height:1.26;color:var(--tx2)">\n<div class="cn">', nombre="fuente panel")
 p = una(p, '<div class="band rev" data-d="1200">', '<div class="band rev" data-d="1320">', nombre="retardo banda")
 p = una(p, "Seis indicadores con su meta y su valor de octubre;",
-        "Siete indicadores con su meta y, cuando existe, su valor de octubre; VTI: 40 casas con VTI frente a la meta de 50 (al 16 dic); "
+        "Siete indicadores con su meta y, cuando existe, su valor de octubre; VTI: 41 instalados frente a la meta de 50 (al 16 dic): 40 en las 53 casas del cierre más la Casa 300, instalada en diciembre y fuera de las 53 por ser nueva; las otras 13 casas del cierre no tienen VTI; "
         "generación: 24.603 kWh, 94,7 % de la meta del mes (25.980 kWh) y yield de 1.066 kWh/kWp·año frente a un patrón del mes de 1.126 "
         "(Σ generación ÷ Σ kWp·días × 365); mantenimientos: 27 ejecutados en noviembre de 29 programados (Plan de Mantenimiento Preventivo, corte 17 dic; Casas 111 y 18PR se reprogramaron al 1-2 dic) y 37 acumulados al 17 dic;", nombre="notas resumen")
 pants[1] = p
 
 p = pants[1]
 p = una(p, "entran las Casas 63 BAQ, 124 y 230), 1–30 nov. 2026.",
-        "entran las Casas 63 BAQ, 124 y 230), 1–30 nov. 2026. VTI: Casas con VTI al 16 dic, meta de 50. "
+        "entran las Casas 63 BAQ, 124 y 230), 1–30 nov. 2026. VTI: 40 casas del cierre más la Casa 300 (instalada en diciembre), al 16 dic; meta de 50. "
         "Mantenimientos: Plan de Mantenimiento Preventivo (fecha de ejecución real), corte 17 dic.", nombre="pie lámina 2")
 pants[1] = p
 
@@ -209,14 +209,14 @@ assert total == 18, f"se esperaban 18 bloques «Qué hacemos» y hay {total}"
 p = pants[4]
 p = una(p, "la 101, los primeros 24 min 44 s. Las otras 6 casas del conjunto sostuvieron el corte.</div>",
         "la 101, los primeros 24 min 44 s. Las otras 6 casas del conjunto sostuvieron el corte. "
-        "La 205 tenía una falla del inversor al pasar a offgrid que impedía el respaldo: el inversor se reemplazará por garantía.</div>",
+        "La 205 tenía una falla del inversor al pasar a offgrid que impedía el respaldo: el inversor se cambió en diciembre por garantía.</div>",
         nombre="lámina 5: casos 205 y 101")
 p = una(p, "la 205 no tenía pérdidas en octubre.",
-        "la 205 no tenía pérdidas en octubre. Su inversor tenía una falla al pasar a offgrid y se reemplazará por garantía.",
+        "la 205 no tenía pérdidas en octubre. Su inversor tenía una falla al pasar a offgrid y se cambió en diciembre por garantía.",
         nombre="lámina 5: banda")
 p = una(p, "dos son de causa distinta (batería en el piso vs. no transferir con batería llena)",
         "dos son de causa distinta (batería en el piso vs. no transferir con batería llena; en la 205, falla del inversor al pasar a offgrid, "
-        "con reemplazo por garantía)", nombre="lámina 5: notas")
+        "con el inversor cambiado en diciembre por garantía)", nombre="lámina 5: notas")
 pants[4] = p
 
 # ----------------------------------------------------------------------------------------------
@@ -263,16 +263,16 @@ pants[6] = p
 # ----------------------------------------------------------------------------------------------
 p = pants[9]
 p = una(p, "Las excepciones son las Casas 101 y 205, y las 13 casas sin VTI siguen con 75 % de sus cortes con hueco.",
-        "Las excepciones son las Casas 101 y 205 (en la 205, por una falla del inversor al pasar a offgrid; se reemplazará por garantía), "
+        "Las excepciones son las Casas 101 y 205 (en la 205, por una falla del inversor al pasar a offgrid; se cambió en diciembre por garantía), "
         "y las 13 casas sin VTI siguen con 75 % de sus cortes con hueco.", nombre="lámina 10: banda")
 p = una(p, "las dos que no son Casa 101 y Casa 205 (3 cortes cada una).",
-        "las dos que no son Casa 101 y Casa 205 (3 cortes cada una); la 205 tiene una falla del inversor al pasar a offgrid y se reemplazará por garantía.",
+        "las dos que no son Casa 101 y Casa 205 (3 cortes cada una); la 205 tenía una falla del inversor al pasar a offgrid y se cambió en diciembre por garantía.",
         nombre="lámina 10: notas")
 pants[9] = p
 
 p = pants[11]
 p = una(p, '<div class="rw"><b>Casa 205</b>3 cortes de 56 a 57 s, batería entre 21 y 34 %</div>',
-        '<div class="rw"><b>Casa 205</b>3 cortes de 56 a 57 s, batería entre 21 y 34 %; inversor en garantía</div>',
+        '<div class="rw"><b>Casa 205</b>3 cortes de 56 a 57 s, batería entre 21 y 34 %; inversor cambiado en dic.</div>',
         nombre="lámina 12: Casa 205")
 pants[11] = p
 
@@ -311,22 +311,22 @@ assert len(pants) == 21
 p = pants[16]
 p = una(p, '<div class="pant" data-sec="Seguimiento"><section class="slide  t-l" data-sec="Seguimiento">',
         '<div class="pant" data-sec="Decisiones"><section class="slide  t-l" data-sec="Decisiones">', nombre="sección decisiones")
-# Casa 205 (reemplazo por garantía) y Casa 101 (visita)
+# Casa 205 (inversor cambiado en diciembre por garantía) y Casa 101 (visita)
 p = una(p, ": visitar nueve casas, fijar una meta de noches en el piso y adoptar el patrón mensual",
         ": visitar ocho casas, fijar una meta de noches en el piso y adoptar el patrón mensual", nombre="decisiones: título")
 p = una(p, "Visita técnica a las Casas 205 y 101 (Terra by Kaia): revisar la transferencia con la batería cargada",
-        "Casa 205: reemplazo del inversor por garantía (falla al pasar a offgrid). Casa 101 (Terra by Kaia): visita técnica para revisar la transferencia con la batería cargada",
+        "Casa 205: inversor cambiado en diciembre por garantía (falla al pasar a offgrid). Casa 101 (Terra by Kaia): visita técnica para revisar la transferencia con la batería cargada",
         nombre="decisiones: fila 1")
 p = una(p, "2,35 h sin tensión (42 % del mes)",
         "2,35 h sin tensión (42 % del mes): 1,93 h la 205 y 0,41 h la 101", nombre="decisiones: impacto 1")
 p = una(p, "<b>Aprobar visitas técnicas a 9 casas:</b> 205, 101, 18Ap, 10p, 15p, 23p, 60p, 415p y 435p.",
-        "<b>Aprobar visitas técnicas a 8 casas:</b> 101, 18Ap, 10p, 15p, 23p, 60p, 415p y 435p. El inversor de la 205 se reemplaza por garantía.",
+        "<b>Aprobar visitas técnicas a 8 casas:</b> 101, 18Ap, 10p, 15p, 23p, 60p, 415p y 435p. El inversor de la 205 ya se cambió en diciembre por garantía.",
         nombre="decisiones: decisión 1")
 p = una(p, "tres son de respaldo (láminas 5 y 17), una de generación (lámina 14), una de medición (lámina 18) y una de los VTI (láminas 6 a 12).",
         "tres son de respaldo (lámina 5), una de generación (lámina 14), una de medición (contadores Deye congelados) y una de los VTI (láminas 6 a 12).",
         nombre="decisiones: notas refs")
 p = una(p, "sin visitas no se cierran los casos de la 205, la 101 y la 18Ap;",
-        "sin visitas no se cierran los casos de la 101 y la 18Ap (la 205 se resuelve con el reemplazo del inversor por garantía);",
+        "sin visitas no se cierran los casos de la 101 y la 18Ap (la 205 quedó resuelta con el cambio del inversor en diciembre, por garantía);",
         nombre="decisiones: notas 205")
 pants[16] = p
 
