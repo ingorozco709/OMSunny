@@ -156,11 +156,11 @@ GEN = tarjeta(
 
 VTI = tarjeta(
     960, X[2], 308, W, "VTI instalados", "Casas con VTI al 16 dic",
-    num(cnt(40, 0, "40"), "de 50"),
-    barra("var(--bess)", 0.8, 100),
-    chip("warn", "Faltan 10"),
+    num(cnt(41, 0, "41"), "de 50"),
+    barra("var(--bess)", 0.82, 100),
+    chip("warn", "Faltan 9"),
     "Meta: 50 VTI instalados",
-    "13 de las 53 casas sin VTI")
+    "40 en las 53 + Casa 300 (dic)")
 
 MTTO = tarjeta(
     1080, X[3], 308, W, "Mantenimientos", "Ejecutados en noviembre",
@@ -181,14 +181,14 @@ p = una(p, '<div style="font-size:23px;line-height:1.27;color:var(--tx2)">\n<div
         '<div style="font-size:21px;line-height:1.26;color:var(--tx2)">\n<div class="cn">', nombre="fuente panel")
 p = una(p, '<div class="band rev" data-d="1200">', '<div class="band rev" data-d="1320">', nombre="retardo banda")
 p = una(p, "Seis indicadores con su meta y su valor de octubre;",
-        "Siete indicadores con su meta y, cuando existe, su valor de octubre; VTI: 40 casas con VTI frente a la meta de 50 (al 16 dic), de las 53 casas del cierre; las otras 13 no tienen VTI y la Casa 300, nueva y fuera de las 53, no se cuenta; "
+        "Siete indicadores con su meta y, cuando existe, su valor de octubre; VTI: 41 instalados frente a la meta de 50 (al 16 dic): 40 en las 53 casas del cierre más la Casa 300, instalada en diciembre y fuera de las 53 por ser nueva; las otras 13 casas del cierre no tienen VTI; "
         "generación: 24.603 kWh, 94,7 % de la meta del mes (25.980 kWh) y yield de 1.066 kWh/kWp·año frente a un patrón del mes de 1.126 "
         "(Σ generación ÷ Σ kWp·días × 365); mantenimientos: 27 ejecutados en noviembre de 29 programados (Plan de Mantenimiento Preventivo, corte 17 dic; Casas 111 y 18PR se reprogramaron al 1-2 dic) y 37 acumulados al 17 dic;", nombre="notas resumen")
 pants[1] = p
 
 p = pants[1]
 p = una(p, "entran las Casas 63 BAQ, 124 y 230), 1–30 nov. 2026.",
-        "entran las Casas 63 BAQ, 124 y 230), 1–30 nov. 2026. VTI: 40 de las 53 casas del cierre al 16 dic (la Casa 300 queda fuera); meta de 50. "
+        "entran las Casas 63 BAQ, 124 y 230), 1–30 nov. 2026. VTI: 40 casas del cierre más la Casa 300 (instalada en diciembre), al 16 dic; meta de 50. "
         "Mantenimientos: Plan de Mantenimiento Preventivo (fecha de ejecución real), corte 17 dic.", nombre="pie lámina 2")
 pants[1] = p
 
