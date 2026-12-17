@@ -513,18 +513,6 @@ SUP = sum(c["dev"] > 0 for c in casas_c)
 SUP30 = sum(c["dev"] > 0.30 for c in casas_c)
 assert (round(R), round(D), round((R / D - 1) * 100, 1), SUP, SUP30) == (36908, 31556, 17.0, 37, 17), (R, D, SUP, SUP30)
 
-# lámina 16: la comparación pasa a las 53 casas con la línea base de Casas V5 (la 63 BAQ ya tiene diseño)
-p = pants[15]
-p = una(p, "Frente al diseño (cierre ya entregado)", "Frente al diseño (Casas V5)", nombre="lám. 16: título tarjeta")
-p = una(p, "Las 52 casas con línea base (Casas V4) consumieron <b>36.648 kWh</b> frente a <b>31.355 kWh</b> de diseño (<b>+16,9 %</b>); "
-           "36 casas superan el diseño y 17 por más de +30 %.",
-        f"Las 53 casas con línea base (Casas V5) consumieron <b>{num(R)} kWh</b> frente a <b>{num(D)} kWh</b> de diseño "
-        f"(<b>{con_signo((R / D - 1) * 100, 1)} %</b>); {SUP} casas superan el diseño y {SUP30} por más de +30 %. Detalle en el anexo C.",
-        nombre="lám. 16: texto tarjeta")
-p = una(p, "Cifras frente al diseño: del cierre ya entregado, no recalculadas.",
-        "Cifras frente al diseño: Casas V5, con el diseño mensual ajustado a los días con datos de cada casa (anexo C).",
-        nombre="lám. 16: pie")
-pants[15] = p
 pants[16] = una(pants[16], "Las cifras frente al diseño (Casas V4) vienen del cierre ya entregado y no se recalcularon.",
                 "El consumo de diseño es el de Casas V5 («Consumo Mensual Diseño»), ajustado a los días con datos de cada casa; "
                 "el consumo real es el promedio diario de noviembre por esos días (anexo C).", nombre="anexo A: límites")
@@ -571,6 +559,121 @@ for n, cuantas in enumerate((18, 18, 17), start=1):
     t = re_una(t, r"<aside hidden>.*?</aside>", f"<aside hidden>{ASIDE_C}</aside>", nombre="anexo C: notas")
     nuevas_c.append(t)
 assert len(nuevas_c) == 3 and inicio == 53
+
+# ----------------------------------------------------------------------------------------------
+# 8d. Lámina 16: el consumo se compara con el diseño (Casas V5), ya no con octubre
+# ----------------------------------------------------------------------------------------------
+from collections import Counter
+
+CIUDAD = {"Prado Verde Primavera": "Turbaco", "Terra by Kaia": "Barranquilla", "Terranova": "Cartagena"}   # el resto, Cali
+for c in casas_c:
+    c["ciudad"] = CIUDAD.get(c["conj"], "Cali")
+assert Counter(c["ciudad"] for c in casas_c) == {"Cali": 28, "Turbaco": 16, "Barranquilla": 8, "Cartagena": 1}
+
+DEV_TOT = (R / D - 1) * 100
+c101 = next(c for c in casas_c if c["nombre"] == "Casa 101")
+DEV_SIN101 = ((R - c101["real"]) / (D - c101["dis"]) - 1) * 100
+BAJO = [c for c in casas_c if c["dev"] < 0]
+assert (len(BAJO), round(DEV_SIN101, 1), round(c101["dev"] * 100, 1)) == (16, 13.6, 261.6)
+
+# --- gráfico: una barra por casa, de la que más baja a la que más sube respecto al diseño
+V_MAX, V_MIN, Y_TOP, Y_BOT = 100, -60, 46.0, 536.0
+ESC = (Y_BOT - Y_TOP) / (V_MAX - V_MIN)
+Y0 = Y_TOP + V_MAX * ESC
+X_INI, X_FIN, BW = 76.0, 1107.6, 15.6
+ASC = sorted(casas_c, key=lambda c: c["dev"])
+PASO = (X_FIN - X_INI - BW) / (len(ASC) - 1)
+
+
+def esc_tip(t):
+    return t.replace("<", "&lt;").replace(">", "&gt;")
+
+
+svg = ['<svg viewBox="0 0 1120 580" width="1120" height="580" xmlns="http://www.w3.org/2000/svg" >']
+for v in range(V_MIN, V_MAX + 1, 20):
+    y = Y0 - v * ESC
+    trazo = 'stroke="var(--ink2)" stroke-width="2.5"' if v == 0 else 'stroke="var(--rule)" stroke-width="1.5"'
+    etiqueta = "0" if v == 0 else (f"+{v}" if v > 0 else f"{MENOS}{abs(v)}")
+    svg.append(f'<line x1="74.0" y1="{y:.1f}" x2="1110.0" y2="{y:.1f}" {trazo} />'
+               f'<text x="62.0" y="{y + 8:.1f}" font-size="23" text-anchor="end" font-weight="400" fill="var(--mut)" >{etiqueta}</text>')
+svg.append('<text x="62.0" y="20.0" font-size="22" text-anchor="end" font-weight="600" fill="var(--mut)" >%</text>')
+for i, c in enumerate(ASC):
+    pct = c["dev"] * 100
+    tope = max(V_MIN, min(V_MAX, pct))
+    alto = abs(tope) * ESC
+    y = Y0 - alto if tope >= 0 else Y0
+    relleno = "var(--org)" if pct < 0 else ("var(--blue)" if pct > 30 else "var(--blue2)")
+    tip = esc_tip(f"<b>{c['nombre']}</b><br>{con_signo(pct, 1)} % frente al diseño<br><i>{num(c['real'])} kWh medidos · {num(c['dis'])} de diseño</i>")
+    svg.append(f'<rect x="{X_INI + i * PASO:.1f}" y="{y:.1f}" width="{BW}" height="{alto:.1f}" fill="{relleno}" rx="3" class="by hv" '
+               f'style="--d:{0.15 + i * 0.025:.3f}s" data-tip="{tip}"/>')
+# la barra de la Casa 101 pasa de +100 %: se recorta con una raya blanca y se rotula
+x101 = X_INI + (len(ASC) - 1) * PASO
+svg.append(f'<path d="M{x101 - 3:.1f} {Y_TOP + 12:.1f} L{x101 + BW + 3:.1f} {Y_TOP + 4:.1f}" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none"/>'
+           f'<text x="{x101 - 10:.1f}" y="{Y_TOP + 22:.1f}" font-size="22" text-anchor="end" font-weight="700" fill="var(--ink)" >'
+           f'{con_signo(c101["dev"] * 100)} %</text>')
+# línea de +30 %
+y30 = Y0 - 30 * ESC
+svg.append(f'<line x1="662.0" y1="{y30:.1f}" x2="1110.0" y2="{y30:.1f}" stroke="var(--solar)" stroke-width="2" stroke-dasharray="8 7" />'
+           f'<text x="670.0" y="{y30 - 8:.1f}" font-size="22" text-anchor="start" font-weight="700" fill="var(--solar)" >+30 %</text>')
+# recuadro con las seis mayores alzas
+TOP6 = sorted(casas_c, key=lambda c: -c["dev"])[:6]
+svg.append('<rect x="94.0" y="46.0" width="560.0" height="235.0" fill="rgba(1,26,38,.88)" rx="12" stroke="rgba(157,249,255,.3)" stroke-width="1.5" class="fi" style="--d:0.900s"/>'
+           '<rect x="108.0" y="56.0" width="20.0" height="20.0" fill="var(--blue)" rx="4" class="fi" style="--d:0.900s"/>'
+           '<text x="138.0" y="74.0" font-size="24" text-anchor="start" font-weight="700" fill="var(--ink)" class="fi" style="--d:0.900s">Mayores alzas frente al diseño</text>')
+for k, c in enumerate(TOP6):
+    yy = 110 + 31 * k
+    d = f"{0.9 + 0.1 + 0.08 * k:.3f}s"
+    svg.append(f'<text x="108.0" y="{yy}.0" font-size="23" text-anchor="start" font-weight="600" fill="var(--ink)" class="fi" style="--d:{d}">{c["nombre"]}</text>'
+               f'<text x="344.0" y="{yy}.0" font-size="23" text-anchor="end" font-weight="700" fill="var(--ink)" class="fi" style="--d:{d}">{con_signo(c["dev"] * 100, 1)} %</text>'
+               f'<text x="364.0" y="{yy}.0" font-size="22" text-anchor="start" font-weight="400" fill="var(--mut)" class="fi" style="--d:{d}">{num(c["real"])} de {num(c["dis"])} kWh</text>')
+baja = ASC[0]
+svg.append(f'<text x="118.0" y="508.0" font-size="24" text-anchor="start" font-weight="700" fill="var(--orgd)" class="fi" style="--d:1.300s">'
+           f'Mayor baja: {baja["nombre"]} {con_signo(baja["dev"] * 100, 1)} %</text>'
+           '<text x="1110.0" y="570.0" font-size="21" text-anchor="end" font-weight="400" fill="var(--mut)" >'
+           'Cada barra es una casa, de menor a mayor desviación. Brillantes: más de +30 %.</text></svg>')
+grafico = ('<div class="rev " data-d="360" style="left:0px;top:0px;width:1120px;height:580px;">' + "".join(svg) + "</div>")
+
+# --- columna derecha: tabla por ciudad y la Casa 101
+VECES101 = f"{c101['real'] / c101['dis']:.1f}".replace(".", ",")
+filas_ciudad = ""
+for ciudad in ("Cali", "Turbaco", "Barranquilla", "Cartagena"):
+    g = [c for c in casas_c if c["ciudad"] == ciudad]
+    gr, gd = sum(c["real"] for c in g), sum(c["dis"] for c in g)
+    filas_ciudad += (f"<tr><td>{ciudad}</td><td>{len(g)}</td><td>{num(gd)}</td><td>{num(gr)}</td><td>{con_signo((gr / gd - 1) * 100, 1)} %</td></tr>")
+derecha = ('<div class="rev " data-d="480" style="left:1150px;top:0px;width:578px;height:590px;">'
+           '<div class="lab" style="margin-bottom:6px">Frente al diseño, noviembre (kWh)</div>'
+           '<table class="t"><tr><th>Ciudad</th><th>Casas</th><th>Diseño</th><th>Medido</th><th>Desv.</th></tr>' + filas_ciudad +
+           f'<tr class="tot"><td>Total</td><td>53</td><td>{num(D)}</td><td>{num(R)}</td><td>{con_signo(DEV_TOT, 1)} %</td></tr></table>'
+           '<div class="note" style="margin-top:6px">Diseño de Casas V5, ajustado a los días con datos de cada casa.</div>'
+           '<div class="card" style="margin-top:16px;padding:14px 18px;font-size:23px;line-height:1.3"><div class="lab" style="margin-bottom:6px">La Casa 101</div>'
+           f'Consume {VECES101} veces su diseño ({num(c101["real"])} kWh frente a {num(c101["dis"])}). '
+           f'Sin ella, el portafolio queda en <b>{con_signo(DEV_SIN101, 1)} %</b>.</div></div>')
+
+p = pants[15]
+titulo = (f'<h1 class="rev" data-d="240">El consumo está <span class="res ">{num(DEV_TOT, 1)} % sobre el diseño'
+          '<svg viewBox="0 0 250 16" preserveAspectRatio="none" aria-hidden="true"><path d="M3 10 C 38 3, 80 14, 126 7 S 205 12, 247 5"/></svg></span>'
+          f': {SUP} de 53 casas lo superan y {SUP30} por más de +30 %</h1>')
+p = re_una(p, r'<h1 class="rev" data-d="240">.*?</h1>', titulo, nombre="lám. 16: título")
+p = re_una(p, r'<div class="content">.*?(?=<div class="band rev")', '<div class="content">' + grafico + derecha + "</div>", nombre="lám. 16: contenido")
+p = re_una(p, r'<div class="t">El aumento es general.*?</div>',
+           f'<div class="t">Las casas consumen más de lo que se diseñó: {con_signo(DEV_TOT, 1)} % en conjunto ({con_signo(DEV_SIN101, 1)} % sin la Casa 101). '
+           'Un consumo mayor al previsto va junto con las noches en el piso: en noviembre la batería llegó al piso en 69,8 % de ellas.</div>',
+           nombre="lám. 16: banda")
+p = re_una(p, r'<span class="src">Consumo = demanda del medidor solar.*?</span>',
+           '<span class="src">Consumo = demanda del medidor solar, cierres diarios: promedio diario × días con datos. Diseño = «Consumo Mensual Diseño» de Casas V5 '
+           f'ajustado a los días con datos. La barra de la Casa 101 está recortada en +100 % (real: {con_signo(c101["dev"] * 100)} %). Detalle por casa en el anexo C.</span>',
+           nombre="lám. 16: pie")
+p = re_una(p, r"<aside hidden>.*?</aside>",
+           "<aside hidden>La lámina compara el consumo de noviembre con el consumo de diseño de Casas V5, no con octubre. "
+           f"Total: {num(R)} kWh medidos frente a {num(D)} kWh de diseño ({con_signo(DEV_TOT, 1)} %); {SUP} de 53 casas superan el diseño, {SUP30} por más de +30 % "
+           f"y {len(BAJO)} quedan por debajo (la menor es la {baja['nombre']}, {con_signo(baja['dev'] * 100, 1)} %). "
+           f"La Casa 101 ({con_signo(c101['dev'] * 100)} %) tiene una carga continua que confirma el contador del inversor; sin ella el total sería {con_signo(DEV_SIN101, 1)} %. "
+           "El diseño mensual se ajusta a los días con datos (24 días en la 124, 12 en la 230, 18 en la 63 BAQ). La comparación con octubre ya no se muestra.</aside>",
+           nombre="lám. 16: notas")
+pants[15] = p
+
+# resumen: el indicador de consumo del punto 4 pasa a decir lo mismo que la lámina 16
+pants[1] = una(pants[1], "El consumo subió 13,7 %;", f"El consumo está {num(DEV_TOT, 1)} % sobre el diseño;", nombre="resumen: consumo")
 
 # ----------------------------------------------------------------------------------------------
 # 9. Numeración de pie de página: N/24 -> N'/23 (20 láminas + 3 del anexo C al final)
