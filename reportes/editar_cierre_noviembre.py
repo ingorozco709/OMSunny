@@ -235,38 +235,140 @@ pants[4] = p
 # ----------------------------------------------------------------------------------------------
 p = pants[6]
 
+# ---- 5.1 CSS: el esquema pasa de cuatro a cinco momentos ------------------------------------------------------
+# 1 red bien · 2 se va la red completa · 3 se va anormal o desbalanceada · 4 vuelve anormal · 5 vuelve normal
+def reemplaza_tramo(cab, ini, fin, nuevo_tramo, nombre):
+    assert cab.count(ini) == 1, f"CSS {nombre}: inicio {cab.count(ini)}"
+    i = cab.index(ini)
+    assert cab.count(fin) == 1, f"CSS {nombre}: fin {cab.count(fin)}"
+    j = cab.index(fin)
+    assert i < j, nombre
+    return cab[:i] + nuevo_tramo + cab[j:]
 
-def paso(texto_viejo_inicio, texto_nuevo, nombre):
-    global p
-    patron = r'(<div class="xt ' + nombre + r'"><div[^>]*>[^<]*</div><div style="font-size:25px;line-height:1.3;color:var\(--tx\)">)[^<]*(</div></div>)'
-    n = len(re.findall(patron, p))
-    assert n == 1, f"paso {nombre}: {n}"
-    p = re.sub(patron, lambda m: m.group(1) + texto_nuevo + m.group(2), p)
+
+def lista(tpl, pasos):
+    return ",".join(tpl.format(n=n) for n in pasos)
 
 
-paso("", "La casa se alimenta de la red y la batería espera. El contactor que elige entre red y batería no hace nada especial.", "sin1")
-paso("", "Si la red se va completa, el sistema pasa por cero y el cliente ve segundos o minutos de interrupción. "
-         "Si cae de forma anormal o con fases desbalanceadas, el contactor entra y sale: fluctuaciones y ruidos incómodos.", "sin2")
-paso("", "El contactor que entra y sale impide el paso a offgrid y el respaldo no entra. "
-         "Cuando la red se fue completa, el respaldo entra después de pasar por cero.", "sin3")
-paso("", "Si la red se va completa o de forma anormal, el VTI impide que el contactor entre y salga. "
-         "Espera 2 s, con un aviso sonoro, para no reaccionar a una variación pasajera; la casa sigue con tensión.", "con2")
-paso("", "El paso a offgrid es automático y sin pasar por cero: el cliente no ve el apagón, el respaldo entra solo "
-         "y no hay fluctuaciones ni ruidos fuertes.", "con3")
+B = "{opacity:1}"
+# (A) cables, batería, brazo del conmutador, luces y LED del VTI
+css_a = "\n".join([
+    '#vd .gin-ok{opacity:1}#vd .gin-off,#vd .xmark{opacity:0}',
+    '#vd[data-step="2"] .gin-ok{opacity:0}#vd[data-step="2"] .gin-off,#vd[data-step="2"] .xmark{opacity:1}',
+    '#vd[data-step="3"] .gin-ok,#vd[data-step="4"] .gin-ok{animation:titila 1.1s steps(1,end) infinite}',
+    '#vd .bin-on{opacity:0}#vd .bin-off{opacity:1}',
+    lista('#vd[data-mode="con"][data-step="{n}"] .bin-on', (2, 3, 4)) + "{opacity:1}",
+    lista('#vd[data-mode="con"][data-step="{n}"] .bin-off', (2, 3, 4)) + "{opacity:0}",
+    '#vd .sw-arm{transform-origin:560px 335px;transition:transform .7s var(--entrada)}#vd[data-mode="con"] .sw-arm{transition:transform .2s ease-out}',
+    lista('#vd[data-mode="con"][data-step="{n}"] .sw-arm', (2, 3, 4)) + "{transform:rotate(-31.4deg)}",
+    '#vd[data-mode="sin"][data-step="3"] .sw-arm,#vd[data-mode="sin"][data-step="4"] .sw-arm{animation:dudar .55s ease-in-out infinite}',
+    '@keyframes dudar{0%,100%{transform:rotate(0)}25%{transform:rotate(-15deg)}50%{transform:rotate(-2deg)}75%{transform:rotate(-24deg)}}',
+    # sin VTI, red completa: se apaga todo (0 V) unos segundos y luego entra la batería
+    '@keyframes entra{0%,52%{transform:rotate(0)}70%,100%{transform:rotate(-31.4deg)}}',
+    '@keyframes bat-on{0%,64%{opacity:0}76%,100%{opacity:1}}',
+    '@keyframes bat-off{0%,64%{opacity:1}76%,100%{opacity:0}}',
+    '@keyframes casa-on{0%,70%{opacity:.1}82%,100%{opacity:1}}',
+    '@keyframes cero-v{0%,66%{opacity:1}78%,100%{opacity:0}}',
+    '#vd[data-mode="sin"][data-step="2"] .sw-arm{animation:entra 4.4s ease-in-out forwards}',
+    '#vd[data-mode="sin"][data-step="2"] .bin-on{animation:bat-on 4.4s forwards}',
+    '#vd[data-mode="sin"][data-step="2"] .bin-off{animation:bat-off 4.4s forwards}',
+    '#vd .gout-on{opacity:1}#vd .gout-off{opacity:0}',
+    '#vd[data-mode="sin"][data-step="2"] .gout-on{animation:casa-on 4.4s forwards}',
+    '#vd[data-mode="sin"][data-step="3"] .gout-on,#vd[data-mode="sin"][data-step="4"] .gout-on{animation:titila 1s steps(1,end) infinite}',
+    '#vd .lz{fill:#FDE452;transition:opacity .35s}',
+    '#vd[data-mode="sin"][data-step="2"] .lz{animation:casa-on 4.4s forwards}',
+    '#vd[data-mode="sin"][data-step="3"] .lz,#vd[data-mode="sin"][data-step="4"] .lz{animation:titila 1.05s steps(1,end) infinite}',
+    '#vd[data-mode="sin"][data-step="3"] .lz.l2,#vd[data-mode="sin"][data-step="4"] .lz.l2{animation-delay:.25s}',
+    '#vd[data-mode="sin"][data-step="3"] .lz.l3,#vd[data-mode="sin"][data-step="4"] .lz.l3{animation-delay:.55s}',
+    '#vd[data-mode="sin"][data-step="3"] .lz.l4,#vd[data-mode="sin"][data-step="4"] .lz.l4{animation-delay:.8s}',
+    '#vd .lzg{filter:drop-shadow(0 0 10px rgba(253,228,82,.6))}',
+    '#vd .z0{opacity:0}#vd[data-mode="sin"][data-step="2"] .z0{animation:cero-v 4.4s forwards}',
+    '#vd .vti-led{fill:var(--com)}',
+    lista('#vd[data-step="{n}"] .vti-led', (2, 3, 4)) + "{fill:var(--bess)}",
+    '#vd[data-step="5"] .vti-led{fill:var(--solar);animation:pulso .5s infinite}',
+]) + "\n"
+cabeza = reemplaza_tramo(cabeza, '#vd .gin-ok{opacity:1}#vd .gin-off,#vd .xmark{opacity:0}\n', '#vd .stp{cursor:pointer}', css_a, "A")
+
+# (B) círculo numerado activo de cada momento
+css_b = "\n".join([
+    ",".join(f'#vd[data-step="{n}"] .st{n} .sc' for n in range(1, 6))
+    + "{background:var(--bess);color:#022E40;border-color:var(--bess);box-shadow:0 0 18px rgba(89,242,255,.5)}",
+    ",".join(f'#vd[data-mode="sin"][data-step="{n}"] .st{n} .sc' for n in range(1, 6))
+    + "{background:var(--x);border-color:var(--x);box-shadow:0 0 18px rgba(252,137,59,.5)}",
+]) + "\n"
+cabeza = reemplaza_tramo(cabeza, '#vd[data-step="1"] .st1 .sc,', '.stb{display:flex', css_b, "B")
+
+# (C) texto visible de cada momento, según el modo
+css_c = "\n".join(f'#vd[data-mode="{m}"][data-step="{n}"] .xt.{m}{n}{{display:block;animation:fi .5s ease}}'
+                  for m in ("sin", "con") for n in range(1, 6)) + "\n"
+cabeza = reemplaza_tramo(cabeza, '#vd[data-mode="sin"][data-step="1"] .xt.sin1{', '#vd[data-mode="sin"] .mtag.cn{display:none}', css_c, "C")
+
+# ---- 5.2 Título, ayuda y botones de los cinco momentos ----------------------------------------------------------
+p = re.sub(r"(<span class=\"res \">)cuatro momentos", r"\1cinco momentos", p, count=1)
+p = una(p, "Elige el modo y toca los cuatro momentos; el esquema avanza solo",
+        "Elige el modo y toca los cinco momentos; el esquema avanza solo", nombre="lámina 7: ayuda")
+assert "cuatro momentos" not in p.split("<aside")[0]
+p = una(p, 'data-steps="4" data-ms="3600"', 'data-steps="5" data-ms="5200"', nombre="lámina 7: pasos")
+p = una(p, '<button type="button" class="" data-set="#vd|mode|sin">Sin VTI</button>',
+        '<button type="button" class="" data-set="#vd|mode|sin">Sin VTI (análogo)</button>', nombre="lámina 7: botón análogo")
+p = una(p, '<text x="522" y="273" font-size="19" fill="#8FB6BF" text-anchor="middle">sin VTI</text>',
+        '<text x="522" y="273" font-size="19" fill="#8FB6BF" text-anchor="middle">análogo</text>', nombre="lámina 7: caja análogo")
+# «0 V» sobre la casa cuando el sistema pasa por cero
+p = una(p, '<text x="848" y="498" font-size="26" font-weight="700" fill="#EAFFFF" text-anchor="middle">Vivienda</text>',
+        '<text x="848" y="498" font-size="26" font-weight="700" fill="#EAFFFF" text-anchor="middle">Vivienda</text>'
+        '<g class="z0"><text x="848" y="190" font-size="36" font-weight="900" fill="#FC893B" text-anchor="middle">0 V</text></g>',
+        nombre="lámina 7: 0 V")
+# la espera de 2 s con aviso sonoro ya no es parte de la lógica: se quitan las ondas y la etiqueta «2 s»
+p = re_una(p, r'<g class="cv waves"[^>]*>(?:<path[^>]*/>)+</g>', "", nombre="lámina 7: ondas")
+p = re_una(p, r'<g class="cv badge"><rect[^>]*/><text[^>]*>2 s</text></g>', "", nombre="lámina 7: etiqueta 2 s")
+
+botones = ["Red bien", "Se va la red", "Se va anormal", "Vuelve anormal", "Vuelve normal"]
+html_botones = "".join(f'<div class="stb st{i}" data-set="#vd|step|{i}"><span class="sc">{i}</span><span class="tt">{t}</span></div>'
+                       for i, t in enumerate(botones, 1))
+p = re_una(p, r'<div class="stb st1".*?<span class="tt">Vuelve la red</span></div>(?=</div><div style="min-height:160px">)',
+           html_botones, nombre="lámina 7: botones")
+
+# ---- 5.3 Textos de los cinco momentos, con y sin VTI -----------------------------------------------------------------
+sin = [
+    ("Red bien", "El sistema opera en despacho normal."),
+    ("Se va la red completa", "Los sistemas pasan por cero sin parpadear: los clientes ven unos segundos o minutos de interrupción y luego entra la batería a respaldar."),
+    ("Se va la red anormal o desbalanceada", "El contactor empieza a entrar y salir: genera fluctuaciones y ruidos incómodos para el cliente e impide el paso a offgrid."),
+    ("Vuelve la red anormal", "El contactor empieza a entrar y salir: genera fluctuaciones y ruidos incómodos para el cliente e impide el paso a offgrid."),
+    ("Vuelve la red normal", "El sistema tarda unos segundos analizando, se sincroniza y empieza a operar en despacho normal."),
+]
+con = [
+    ("Red bien", "El sistema opera en despacho normal."),
+    ("Se va la red completa", "Los sistemas entran a respaldar instantáneamente y no pasan por cero: los clientes no ven interrupción."),
+    ("Se va la red anormal o desbalanceada", "Los sistemas entran a respaldar instantáneamente y no pasan por cero: los clientes no ven interrupción."),
+    ("Vuelve la red anormal", "Los sistemas entran a respaldar instantáneamente y no pasan por cero: los clientes no ven interrupción."),
+    ("Vuelve la red normal", "El sistema tarda unos segundos analizando, se sincroniza y empieza a operar en despacho normal; el cliente no ve la interrupción."),
+]
+
+
+def xt(modo, n, titulo, cuerpo):
+    color = "var(--orgd)" if modo == "sin" else "var(--bess)"
+    return (f'<div class="xt {modo}{n}"><div style="font:700 27px/1.15 var(--ff);color:{color};margin-bottom:6px">{titulo}</div>'
+            f'<div style="font-size:25px;line-height:1.3;color:var(--tx)">{cuerpo}</div></div>')
+
+
+html_xt = "".join(xt("sin", i, t, c) for i, (t, c) in enumerate(sin, 1)) + "".join(xt("con", i, t, c) for i, (t, c) in enumerate(con, 1))
+p = re_una(p, r'(?<=<div style="min-height:160px">)(?:<div class="xt [a-z]+\d">.*?</div></div>)+(?=</div><div class="kv")',
+           html_xt, nombre="lámina 7: textos de los momentos")
 
 p = re_una(p, r'<div class="t">Sin VTI, una caída parcial de la red hace dudar al conmutador.*?</div></div>',
-           '<div class="t">Sin VTI, si la red se va completa el sistema pasa por cero (segundos o minutos sin tensión) y, si es anormal o con fases '
-           'desbalanceadas, el contactor entra y sale, con fluctuaciones y ruidos que impiden el paso a offgrid. Con el VTI el respaldo entra '
-           'automáticamente y sin pasar por cero: el cliente no ve el apagón ni percibe fluctuaciones ni ruidos, y mejoran su experiencia '
-           'y la seguridad del sistema y de las personas.</div></div>', nombre="lámina 7: banda")
-p = una(p, "2) se va la red: espera 2 s con aviso sonoro para no reaccionar a transitorios; 3) la batería entra: la casa pasa a batería sin que la familia lo note;",
-        "2) se va la red (completa o anormal): el VTI impide que el contactor entre y salga y espera 2 s con aviso sonoro para no reaccionar a transitorios; "
-        "3) la batería entra: el paso a offgrid es automático y sin pasar por cero, el cliente no ve el apagón ni percibe fluctuaciones o ruidos;",
-        nombre="lámina 7: notas")
-p = una(p, "el interruptor «Sin VTI / Con VTI» muestra qué pasaba antes.",
-        "el interruptor «Sin VTI / Con VTI» muestra qué pasaba antes: con la red completa fuera, el sistema pasaba por cero y el cliente veía segundos o minutos de interrupción; "
-        "con la red anormal o fases desbalanceadas, el contactor entraba y salía, con fluctuaciones y ruidos incómodos que impedían el paso a offgrid. "
-        "Con el VTI mejoran la experiencia del cliente y la seguridad del sistema y de las personas.", nombre="lámina 7: notas 2")
+           '<div class="t">Sin VTI, con la red completa fuera el sistema pasa por cero (segundos o minutos sin tensión) y, con la red anormal o las fases '
+           'desbalanceadas, el contactor entra y sale: fluctuaciones, ruidos e impedimento del paso a offgrid. Con el VTI el respaldo entra '
+           'instantáneamente y sin pasar por cero en ambos casos: el cliente no ve la interrupción ni percibe fluctuaciones o ruidos, y mejoran '
+           'su experiencia y la seguridad del sistema y de las personas.</div></div>', nombre="lámina 7: banda")
+p = re_una(p, r'(?<=<aside hidden>)Esquema conceptual del VTI \(descripción de Ingeniería de Sunny\)\. Los cuatro momentos:.*?(?=Cifras de abajo:)',
+           "Esquema conceptual del VTI (descripción de Ingeniería de Sunny). Los cinco momentos, para el vigilante de tensión análogo (sin VTI) y para el VTI: "
+           "1) red bien: el sistema opera en despacho normal; "
+           "2) se va la red completa: sin VTI los sistemas pasan por cero y el cliente ve segundos o minutos de interrupción antes de que entre la batería; con VTI entran a respaldar instantáneamente, sin pasar por cero; "
+           "3) se va la red de forma anormal o con fases desbalanceadas: sin VTI el contactor entra y sale, con fluctuaciones y ruidos incómodos que impiden el paso a offgrid; con VTI entran a respaldar instantáneamente, sin pasar por cero; "
+           "4) vuelve la red anormal: sin VTI el contactor vuelve a entrar y salir, con fluctuaciones y ruidos; con VTI sigue el respaldo instantáneo, sin interrupción; "
+           "5) vuelve la red normal: el sistema tarda unos segundos analizando, se sincroniza y vuelve al despacho normal; con VTI el cliente no ve la interrupción. "
+           "El esquema alterna solo entre los cinco momentos hasta que el comité elige uno; el interruptor «Sin VTI (análogo) / Con VTI» muestra qué pasaba antes. "
+           "Con el VTI mejoran la experiencia del cliente y la seguridad del sistema y de las personas. ", nombre="lámina 7: notas")
 pants[6] = p
 
 # ----------------------------------------------------------------------------------------------
