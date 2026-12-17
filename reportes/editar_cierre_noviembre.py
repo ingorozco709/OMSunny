@@ -810,22 +810,29 @@ pants[ia[0]] = una(pants[ia[0]], "quedan fuera del cierre.</div></div>",
                    nombre="anexo A: impacto del mantenimiento")
 
 # ----------------------------------------------------------------------------------------------
-# 9. Numeración de pie de página: N/24 -> N'/24 (21 láminas con la nueva de mantenimiento en la 16 + 3 del anexo C al final)
+# 8f. Se elimina la lámina 12 («VTI · Lo que no resuelve»: el corte del 4 dic en Cali): el cierre es de noviembre (a pedido del usuario, 17-dic)
+# ----------------------------------------------------------------------------------------------
+i12 = [i for i, q in enumerate(pants) if "El 4 dic en Cali un corte de 3 h 17 min" in q and "Lo que no resuelve" in q]
+assert i12 == [11], i12
+del pants[11]
+assert len(pants) == 20
+# las referencias al capítulo del VTI pasan de «láminas 6 a 12» a «6 a 11»
+n_ref = 0
+for i, q in enumerate(pants):
+    pants[i], k = re.subn(r"láminas[\s\u00a0]6[\s\u00a0]a[\s\u00a0]12", "láminas 6 a 11", q)
+    n_ref += k
+assert n_ref == 4, n_ref
+
+# ----------------------------------------------------------------------------------------------
+# 9. Numeración de pie de página: secuencial (20 láminas, con la de mantenimiento en la 15, + 3 del anexo C al final)
 # ----------------------------------------------------------------------------------------------
 TOTAL = len(pants) + len(nuevas_c)
-assert TOTAL == 24, TOTAL
+assert TOTAL == 23, TOTAL
+assert not re.search(r"<b>\d+</b>/(?:24|@@TOT@@)", pants[0])          # la portada no lleva pie
+for j in range(1, len(pants)):
+    pants[j], k = re.subn(r"<b>\d+</b>/(?:24|@@TOT@@)", f"<b>{j + 1}</b>/{TOTAL}", pants[j])
+    assert k == 1, (j, k)
 salida = cabeza + "".join(pants)
-viejos = re.findall(r"<b>(\d+)</b>/24", salida)
-assert len(viejos) == 19, len(viejos)     # 19 láminas originales con pie (la portada no lo lleva); la nueva lleva @@TOT@@
-assert salida.count("<b>16</b>/@@TOT@@") == 1
-
-
-def nuevo_n(m):
-    n = int(m.group(1))
-    return f"<b>{n if n <= 15 else (17 if n == 16 else n - 3)}</b>/{TOTAL}"
-
-
-salida = re.sub(r"<b>(\d+)</b>/24", nuevo_n, salida).replace("@@TOT@@", str(TOTAL))
 assert "@@" not in re.sub(r"base64,[A-Za-z0-9+/=]+", "", salida.replace("@@NUM@@", "").replace("@@TOT@@", ""))
 
 # el anexo C va al final, tras la última lámina (lo que sigue en el documento son controles y script)
