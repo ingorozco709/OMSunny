@@ -7,6 +7,7 @@ No toca Metrum: solo edita el HTML. La desviación del consumo frente al diseño
 documento (kWh/día y días de cada casa) y con datos/consumo_diseno_v5.json (columna «Consumo Mensual Diseño» de Casas_V5.xlsx). Cada reemplazo exige que su anclaje coincida
 exactamente las veces esperadas; si no, se detiene sin escribir la salida.
 """
+import datetime as dt
 import json
 import re
 import sys
@@ -565,10 +566,12 @@ assert len(nuevas_c) == 3 and inicio == 53
 # ----------------------------------------------------------------------------------------------
 from collections import Counter
 
-CIUDAD = {"Prado Verde Primavera": "Turbaco", "Terra by Kaia": "Barranquilla", "Terranova": "Cartagena"}   # el resto, Cali
+# Ciudad de cada conjunto según el atributo `city` de los dispositivos en Metrum (verificado el 17-dic): Castellana Real y Gerona Club House son de Barranquilla; el resto, Cali.
+CIUDAD = {"Prado Verde Primavera": "Turbaco", "Terra by Kaia": "Barranquilla", "Castellana Real": "Barranquilla", "Gerona Club House": "Barranquilla",
+          "Terranova": "Cartagena"}
 for c in casas_c:
     c["ciudad"] = CIUDAD.get(c["conj"], "Cali")
-assert Counter(c["ciudad"] for c in casas_c) == {"Cali": 28, "Turbaco": 16, "Barranquilla": 8, "Cartagena": 1}
+assert Counter(c["ciudad"] for c in casas_c) == {"Cali": 26, "Turbaco": 16, "Barranquilla": 10, "Cartagena": 1}
 
 DEV_TOT = (R / D - 1) * 100
 c101 = next(c for c in casas_c if c["nombre"] == "Casa 101")
@@ -676,22 +679,154 @@ pants[15] = p
 pants[1] = una(pants[1], "El consumo subió 13,7 %;", f"El consumo está {num(DEV_TOT, 1)} % sobre el diseño;", nombre="resumen: consumo")
 
 # ----------------------------------------------------------------------------------------------
-# 9. Numeración de pie de página: N/24 -> N'/23 (20 láminas + 3 del anexo C al final)
+# 8e. Lámina nueva (16): impacto de los mantenimientos en el rendimiento, descontando el clima de cada zona
+#     Cifras de datos/impacto_mantenimiento.json (analisis_impacto_mantenimiento.py: Metrum + irradiancia satelital GOES-19 + Plan MP 8 meses)
+# ----------------------------------------------------------------------------------------------
+IMP = json.loads((Path(__file__).parent / "datos" / "impacto_mantenimiento.json").read_text(encoding="utf8"))
+ZN = IMP["zonas"]
+assert IMP["ejecutadas"] == 37 and IMP["total"]["con_datos"] == 27 and IMP["total"]["mejoran"] == 18
+assert [(z, ZN[z]["con_datos"], ZN[z]["ejecutadas"], ZN[z]["mejoran"]) for z in ("CALI", "TURBACO", "BARRANQUILLA")] == \
+    [("CALI", 18, 26, 13), ("TURBACO", 6, 8, 2), ("BARRANQUILLA", 3, 3, 3)]
+assert round(ZN["CALI"]["d_pr_med"], 1) == 10.0 and round(ZN["CALI"]["sens_14_todos"]["med"], 1) == 3.9 and round(ZN["TURBACO"]["d_pr_med"], 1) == -2.1
+MES3 = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+NOMBRE_ZONA = {"CALI": "Cali", "TURBACO": "Turbaco", "BARRANQUILLA": "Barranquilla"}
+COLOR_ZONA = {"CALI": "var(--blue)", "TURBACO": "var(--org)", "BARRANQUILLA": "var(--com)"}
+pc = lambda v, d=1: f"{con_signo(v, d)} %"          # «+10,0 %»
+
+# --- gráfico: un punto por casa, tres carriles (una zona cada uno), eje = cambio del rendimiento corregido por clima
+GW, GH = 1000, 580
+VX0, VX1, PX0, PX1 = -20, 40, 262.0, 976.0
+ESX = (PX1 - PX0) / (VX1 - VX0)
+xv = lambda v: PX0 + (v - VX0) * ESX
+CARRIL = {"CALI": (6, 226), "TURBACO": (226, 396), "BARRANQUILLA": (396, 516)}
+sv = [f'<svg viewBox="0 0 {GW} {GH}" width="{GW}" height="{GH}" xmlns="http://www.w3.org/2000/svg" >']
+for v in range(VX0, VX1 + 1, 10):
+    trazo = 'stroke="var(--ink2)" stroke-width="2.5"' if v == 0 else 'stroke="var(--rule)" stroke-width="1.5"'
+    et = "0" if v == 0 else (f"+{v}" if v > 0 else f"{MENOS}{abs(v)}")
+    sv.append(f'<line x1="{xv(v):.1f}" y1="6" x2="{xv(v):.1f}" y2="516" {trazo} />'
+              f'<text x="{xv(v):.1f}" y="546" font-size="23" text-anchor="middle" font-weight="400" fill="var(--mut)" >{et}</text>')
+sv.append('<text x="980" y="574" font-size="21" text-anchor="end" font-weight="400" fill="var(--mut)" >% de cambio del rendimiento por kWh/m², después frente a antes</text>')
+orden_z = [z for z in ("CALI", "TURBACO", "BARRANQUILLA")]
+nd = 0
+for z in orden_z:
+    top, bot = CARRIL[z]
+    cy = (top + bot) / 2
+    info = ZN[z]
+    casas_z = sorted(((c, r) for c, r in IMP["casas"].items() if r["ciudad"] == z), key=lambda t: t[1]["d_pr"])
+    assert len(casas_z) == info["con_datos"]
+    sv.append(f'<line x1="0" y1="{bot}" x2="{GW}" y2="{bot}" stroke="var(--rule)" stroke-width="1.5" />')
+    sv.append(f'<text x="0" y="{cy - 4:.0f}" font-size="31" text-anchor="start" font-weight="700" fill="{COLOR_ZONA[z]}" >{NOMBRE_ZONA[z]}</text>'
+              f'<text x="0" y="{cy + 26:.0f}" font-size="22" text-anchor="start" font-weight="400" fill="var(--mut)" >{info["con_datos"]} de {info["ejecutadas"]} casas</text>')
+    if "ic" in info:                                   # intervalo del 95 % de la mediana (bootstrap de casas)
+        lo, hi = info["ic"]
+        sv.append(f'<rect x="{xv(lo):.1f}" y="{top + 8}" width="{xv(hi) - xv(lo):.1f}" height="{bot - top - 16}" fill="rgba(253,228,82,.11)" rx="6" class="fi" style="--d:.5s" />')
+    med = info["d_pr_med"]
+    tip_med = (f"<b>{NOMBRE_ZONA[z]}: mediana {pc(med)}</b><br>{info['mejoran']} de {info['con_datos']} casas mejoran"
+               + (f"<br><i>intervalo del 95 %: {pc(info['ic'][0])} a {pc(info['ic'][1])}</i>" if "ic" in info else "<br><i>pocas casas: sin intervalo</i>"))
+    sv.append(f'<line x1="{xv(med):.1f}" y1="{top + 12}" x2="{xv(med):.1f}" y2="{bot - 12}" stroke="var(--solar)" stroke-width="4.5" stroke-linecap="round" class="fi hv" '
+              f'style="--d:.6s" data-tip="{esc_tip(tip_med)}"/>')
+    ancla, dx = ("start", 12) if xv(med) < 800 else ("end", -12)
+    sv.append(f'<text x="{xv(med) + dx:.1f}" y="{top + 30}" font-size="24" text-anchor="{ancla}" font-weight="700" fill="var(--solar)" class="fi" style="--d:.8s">mediana {pc(med)}</text>')
+    colocados = []
+    for c, r in casas_z:                               # enjambre: el primer desplazamiento vertical libre
+        x = xv(r["d_pr"] * 100)
+        for dy in (0, 25, -25, 50, -50, 75, -75):
+            if all((x - px) ** 2 + (cy + dy - py) ** 2 >= 25.5 ** 2 for px, py in colocados):
+                break
+        colocados.append((x, cy + dy))
+        f_ = dt.date.fromisoformat(r["fecha"])
+        tip = (f"<b>{c}</b> · visita {f_.day} {MES3[f_.month - 1]}<br>{pc(r['d_pr'] * 100)} el rendimiento por kWh/m²<br>"
+               f"<i>{r['n_ant']} días antes y {r['n_des']} después sin batería llena · irradiación {pc(r['d_ghi'] * 100)}</i>")
+        sv.append(f'<circle cx="{x:.1f}" cy="{cy + dy:.1f}" r="11" fill="{COLOR_ZONA[z]}" fill-opacity=".88" stroke="var(--paper)" stroke-width="2" class="pp hv" '
+                  f'style="--d:{0.3 + 0.03 * nd:.2f}s" data-tip="{esc_tip(tip)}"/>')
+        nd += 1
+sv.append("</svg>")
+grafico_m = f'<div class="rev " data-d="360" style="left:0px;top:0px;width:{GW}px;height:{GH}px;">' + "".join(sv) + "</div>"
+
+# --- columna derecha: tabla por zona y casas de control
+def fila_z(z):
+    i = ZN[z]
+    return (f"<tr><td>{NOMBRE_ZONA[z]}</td><td>{i['con_datos']} de {i['ejecutadas']}</td><td>{pc(i['d_ghi'])}</td><td>{pc(i['d_yield'])}</td>"
+            f"<td><b>{pc(i['d_pr_med'])}</b></td><td>{i['mejoran']} de {i['con_datos']}</td></tr>")
+
+TOT = IMP["total"]
+tabla_m = ('<table class="t"><tr><th>Zona</th><th>Casas</th><th>Irradiación</th><th>Rend. bruto</th><th>Corregido</th><th>Mejoran</th></tr>'
+           + "".join(fila_z(z) for z in orden_z)
+           + f'<tr class="tot"><td>Total</td><td>{TOT["con_datos"]} de {IMP["ejecutadas"]}</td><td></td><td></td><td>{pc(TOT["d_pr_med"])}</td><td>{TOT["mejoran"]} de {TOT["con_datos"]}</td></tr></table>')
+CT, CB = ZN["TURBACO"], ZN["BARRANQUILLA"]
+derecha_m = ('<div class="rev " data-d="480" style="left:1030px;top:0px;width:698px;height:590px;">'
+             '<div class="lab" style="margin-bottom:6px">Después frente a antes, mediana de las casas</div>' + tabla_m +
+             '<div class="note" style="margin-top:6px">Irradiación: cambio medido por satélite en cada casa. Corregido = rendimiento por kWh/m² de irradiación.</div>'
+             '<div class="card" style="margin-top:16px;padding:14px 18px;font-size:23px;line-height:1.3"><div class="lab" style="margin-bottom:6px">Casas sin mantenimiento</div>'
+             f'En Turbaco ({CT["ctrl_n"]}) y Barranquilla ({CB["ctrl_n"]}) quedaron casas sin intervenir: en las mismas fechas su cambio fue '
+             f'<b>{pc(CT["ctrl_med"])}</b> y <b>{pc(CB["ctrl_med"])}</b>. En Cali las 26 casas recibieron mantenimiento: no hay control, '
+             'y el clima se descuenta con la irradiación de cada casa.</div></div>')
+
+p16 = pants[15]                                          # la lámina de consumo, ya reescrita en 8d, sirve de plantilla de estilos
+p16 = re_una(p16, r'<div class="pant" data-sec="Consumo"><section class="slide  t-l" data-sec="Consumo"><div class="kick rev" data-d="0">Consumo</div>',
+             '<div class="pant" data-sec="Mantenimiento"><section class="slide  t-l" data-sec="Mantenimiento"><div class="kick rev" data-d="0">Mantenimiento</div>', nombre="lám. mtto: sección")
+titulo_m = ('<h1 class="rev" data-d="240">Descontado el clima, el rendimiento sube <span class="res ">entre 4 y 10 %'
+            '<svg viewBox="0 0 250 16" preserveAspectRatio="none" aria-hidden="true"><path d="M3 10 C 38 3, 80 14, 126 7 S 205 12, 247 5"/></svg></span>'
+            ' en Cali tras el mantenimiento; en Turbaco no se ve cambio y en Barranquilla son pocas casas</h1>')
+p16 = re_una(p16, r'<h1 class="rev" data-d="240">.*?</h1>', titulo_m, nombre="lám. mtto: título")
+p16 = re_una(p16, r'<div class="content">.*?(?=<div class="band rev")', '<div class="content">' + grafico_m + derecha_m + "</div>", nombre="lám. mtto: contenido")
+CAL = ZN["CALI"]
+p16 = re_una(p16, r'<div class="t">Las casas consumen.*?</div>',
+             f'<div class="t">En Cali el mantenimiento sube el rendimiento entre {num(CAL["sens_14_todos"]["med"])} % y {num(CAL["d_pr_med"])} % (13 de 18 casas), '
+             f'pero solo cuenta en los días en que la batería no se llena: en Cali se llena antes de las 3 p. m. en {num(CAL["dias_bateria_llena_pct"])} % de los días y ahí manda el consumo. '
+             'En Turbaco las visitas fueron del 1 al 11 de diciembre y en Barranquilla son 3 casas: aún no alcanza para concluir.</div>', nombre="lám. mtto: banda")
+p16 = re_una(p16, r'<span class="src">Consumo = demanda.*?</span>',
+             '<span class="src">Rendimiento = generación por balance de medidores ÷ kWp; corregido = ÷ irradiación del día en la casa (satélite GOES-19, kWh/m²). Antes: desde el 4 de nov; '
+             'después: hasta el 16 de dic; sin el día de la visita ni los días con batería llena antes de las 3 p. m.; mínimo 3 días por lado. '
+             'Mantenimientos: Plan MP 8 meses, fecha de ejecución real.</span>', nombre="lám. mtto: pie")
+det_cali = "; ".join(f"{c}" for c in CAL["sin_datos"])
+p16 = re_una(p16, r"<aside hidden>.*?</aside>",
+             "<aside hidden>La lámina mide si los 37 mantenimientos ejecutados (18 nov al 11 dic) cambiaron el rendimiento de cada sistema, descontando el clima de su zona. "
+             "Método: para cada casa se compara el rendimiento por kWh/m² de irradiación (rendimiento = generación del balance de medidores ÷ kWp; irradiación satelital GOES-19 en las coordenadas de la casa) "
+             "antes de la visita (desde el 4 de noviembre) y después (hasta el 16 de diciembre), sin el día de la visita y sin los días en que la batería se llena antes de las 3 p. m., "
+             "porque ahí la producción la limita el consumo y no el equipo. Mínimo 3 días por lado: "
+             f"{TOT['con_datos']} de las {IMP['ejecutadas']} casas lo cumplen. "
+             f"Cali: {pc(CAL['d_pr_med'])} de mediana ({CAL['mejoran']} de {CAL['con_datos']} casas mejoran; intervalo del 95 %: {pc(CAL['ic'][0])} a {pc(CAL['ic'][1])}). "
+             f"Con la prueba más simple, 14 días antes y 14 después con todos los días, Cali queda en {pc(CAL['sens_14_todos']['med'])} ({CAL['sens_14_todos']['mejoran']} de {CAL['sens_14_todos']['n']} casas mejoran): "
+             f"por eso el titular dice entre {num(CAL['sens_14_todos']['med'])} y {num(CAL['d_pr_med'])} %. "
+             f"El clima: la irradiación mediana pasó de {num(CAL['h_ant'], 2)} a {num(CAL['h_des'], 2)} kWh/m² por día en Cali, de {num(CT['h_ant'], 2)} a {num(CT['h_des'], 2)} en Turbaco y de {num(CB['h_ant'], 2)} a {num(CB['h_des'], 2)} en Barranquilla; "
+             f"el rendimiento bruto se movió {pc(CAL['d_yield'])}, {pc(CT['d_yield'])} y {pc(CB['d_yield'])}: parte del cambio bruto es clima. "
+             f"Turbaco: {pc(CT['d_pr_med'])} ({CT['mejoran']} de {CT['con_datos']} casas mejoran), frente a {pc(CT['ctrl_med'])} de las {CT['ctrl_n']} casas sin mantenimiento; las visitas fueron del 1 al 11 de diciembre y quedan 3 a 13 días después. "
+             f"Barranquilla: solo las 3 casas de Terra del 30 de noviembre ({pc(CB['d_pr_med'])}; con la prueba de 14 días {pc(CB['sens_14_todos']['med'])}): el signo cambia según la prueba, no es concluyente. "
+             f"Casas de Cali sin días suficientes sin batería llena: {det_cali}. "
+             "Limitaciones: antes y después no separa el mantenimiento de la lluvia que limpia los paneles ni de cambios de consumo; en Cali no hay casas de control.</aside>", nombre="lám. mtto: notas")
+p16 = re_una(p16, r"<b>\d+</b>/24", "<b>16</b>/@@TOT@@", nombre="lám. mtto: numeración")
+pants.insert(15, p16)
+assert len(pants) == 21
+
+# anexo A: cómo se calculó el impacto del mantenimiento (la columna izquierda tiene espacio tras «Población»)
+ia = [i for i, q in enumerate(pants) if "Población.</b>" in q]
+assert len(ia) == 1
+pants[ia[0]] = una(pants[ia[0]], "quedan fuera del cierre.</div></div>",
+                   'quedan fuera del cierre.</div><div class="rev" data-d="1020" style="margin-bottom:18px"><b style="color:var(--orgd)">Impacto del mantenimiento.</b> '
+                   "Rendimiento = generación ÷ kWp; corregido por clima = rendimiento ÷ irradiación del día en la casa (satélite GOES-19). "
+                   "Se compara el periodo desde el 4 de nov hasta la visita con el de la visita hasta el 16 de dic, sin el día de la visita ni los días con batería llena antes de las 3 p. m.; "
+                   f"mínimo 3 días por lado ({TOT['con_datos']} de {IMP['ejecutadas']} casas). Control: casas sin mantenimiento de la misma ciudad.</div></div>",
+                   nombre="anexo A: impacto del mantenimiento")
+
+# ----------------------------------------------------------------------------------------------
+# 9. Numeración de pie de página: N/24 -> N'/24 (21 láminas con la nueva de mantenimiento en la 16 + 3 del anexo C al final)
 # ----------------------------------------------------------------------------------------------
 TOTAL = len(pants) + len(nuevas_c)
-assert TOTAL == 23, TOTAL
+assert TOTAL == 24, TOTAL
 salida = cabeza + "".join(pants)
 viejos = re.findall(r"<b>(\d+)</b>/24", salida)
-assert len(viejos) == 19, len(viejos)     # 19 láminas con pie (la portada no lo lleva)
+assert len(viejos) == 19, len(viejos)     # 19 láminas originales con pie (la portada no lo lleva); la nueva lleva @@TOT@@
+assert salida.count("<b>16</b>/@@TOT@@") == 1
 
 
 def nuevo_n(m):
     n = int(m.group(1))
-    return f"<b>{n if n <= 16 else n - 4}</b>/{TOTAL}"
+    return f"<b>{n if n <= 15 else (17 if n == 16 else n - 3)}</b>/{TOTAL}"
 
 
-salida = re.sub(r"<b>(\d+)</b>/24", nuevo_n, salida)
-assert "/24" not in re.sub(r"base64,[A-Za-z0-9+/=]+", "", salida)
+salida = re.sub(r"<b>(\d+)</b>/24", nuevo_n, salida).replace("@@TOT@@", str(TOTAL))
+assert "@@" not in re.sub(r"base64,[A-Za-z0-9+/=]+", "", salida.replace("@@NUM@@", "").replace("@@TOT@@", ""))
 
 # el anexo C va al final, tras la última lámina (lo que sigue en el documento son controles y script)
 ini_u = salida.rindex('<div class="pant"')
