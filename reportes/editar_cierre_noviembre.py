@@ -439,6 +439,37 @@ for p in pants:
     assert "lámina 17" not in p.replace("láminas 6 a 12", ""), "queda una referencia a la lámina 17"
 
 # ----------------------------------------------------------------------------------------------
+# 8b. Anexo B: las 53 casas ordenadas por % del patrón, de mayor a menor (petición posterior)
+# ----------------------------------------------------------------------------------------------
+IDX_ANEXO = (17, 18, 19)
+FILA = r'(?:<tr style="--i:\d+">.*?</tr>)+'
+filas = []
+for k, esperadas in zip(IDX_ANEXO, (18, 18, 17)):
+    assert 'data-sec="Anexos"' in pants[k][:80] and "Indicadores de noviembre" in pants[k], k
+    bloque = re.findall(r'<tr style="--i:\d+">.*?</tr>', pants[k], re.S)
+    assert len(bloque) == esperadas, (k, len(bloque))
+    filas += bloque
+assert len(filas) == 53
+
+
+def pct_patron(fila):
+    celdas = re.findall(r"<td[^>]*>(.*?)</td>", fila, re.S)
+    return float(celdas[6].replace(".", "").replace(",", "."))
+
+
+# orden estable: ante un empate se conserva el orden previo (ciudad y número)
+filas = sorted(filas, key=lambda f: -pct_patron(f))
+valores = [pct_patron(f) for f in filas]
+assert valores == sorted(valores, reverse=True) and len(filas) == 53
+inicio = 0
+for k, n in zip(IDX_ANEXO, (18, 18, 17)):
+    trozo = [re.sub(r'<tr style="--i:\d+">', f'<tr style="--i:{j}">', f, count=1) for j, f in enumerate(filas[inicio:inicio + n])]
+    inicio += n
+    pants[k] = re_una(pants[k], FILA, "".join(trozo), nombre=f"anexo B filas {k}")
+    pants[k] = una(pants[k], "Casas en orden de ciudad y número.", "Casas ordenadas por % del patrón, de mayor a menor.",
+                   nombre=f"anexo B nota {k}")
+
+# ----------------------------------------------------------------------------------------------
 # 9. Numeración de pie de página: N/24 -> N'/20
 # ----------------------------------------------------------------------------------------------
 salida = cabeza + "".join(pants)
