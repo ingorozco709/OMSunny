@@ -135,24 +135,36 @@ def mover(card_html, d, x, y, ancho):
     return card_html
 
 
-GAP, W = 14, 300           # 4 columnas de 300 px; la tarjeta de generación ocupa dos
+GAP, W = 14, 300           # 4 columnas de 300 px x 2 filas: ocho indicadores del mismo tamaño
 X = [0, W + GAP, 2 * (W + GAP), 3 * (W + GAP)]
-ANCHO_GEN = 2 * W + GAP
 
 resp = mover(viejas("Respaldo"), 360, X[0], 0, W)
-cob = mover(viejas("Cobertura solar"), 600, X[1] + ANCHO_GEN + GAP, 0, W)
+cob = mover(viejas("Cobertura solar"), 600, X[3], 0, W)
 expo = mover(viejas("Exportación"), 720, X[0], 308, W)
 noches = mover(viejas("Noches al piso"), 840, X[1], 308, W)
 
+
+def num_chico(cnt_html, unidad):
+    """Cifra algo menor (62 px) para que «24.603 kWh» quepa en una tarjeta de 300 px sin descuadrar la barra."""
+    return ('<div class="num" style="font-size:62px;margin-top:2px;height:76px;padding-top:14px;box-sizing:border-box">'
+            + cnt_html + '<span style="font-size:24px;margin-left:6px;color:var(--tx2);font-weight:600">' + unidad + '</span></div>')
+
+
 GEN = tarjeta(
-    480, X[1], 0, ANCHO_GEN, "Generación", "Energía generada en el mes",
-    num(cnt(24603, 0, "24.603"), "kWh"),
+    480, X[1], 0, W, "Generación", "Energía generada en el mes",
+    num_chico(cnt(24603, 0, "24.603"), "kWh"),
     barra("var(--solar)", 0.789, 83.3),
-    '<div style="display:flex;align-items:center;gap:18px">' + chip("warn", "Sobre la alerta")
-    + '<span style="font:700 36px/1 var(--ff);color:var(--tx)">' + cnt("94.69851108804266", 1, "94,7 %", " %")
-    + '<span style="font-size:23px;font-weight:600;color:var(--tx2);margin-left:10px">de la meta (25.980 kWh)</span></span></div>',
-    "Yield 1.066 kWh/kWp·año · patrón del mes 1.126",
-    "Meta 100 % · alerta 90 % · Oct 80,0 % (+14,7 pp)")
+    chip("warn", "Sobre la alerta"),
+    '<b style="font-size:27px;color:var(--tx)">94,7 %</b> de la meta',
+    "Meta 25.980 kWh · Oct 80,0 %")
+
+YIELD = tarjeta(
+    540, X[2], 0, W, "Yield", "kWh/kWp·año, proyectado",
+    num(cnt(1066, 0, "1.066"), ""),
+    barra("var(--solar)", 0.789, 83.3),
+    chip("warn", "Sobre la alerta"),
+    "Patrón del mes: 1.126",
+    "94,7 % del patrón · alerta 90 %")
 
 VTI = tarjeta(
     960, X[2], 308, W, "VTI instalados", "Casas con VTI al 16 dic",
@@ -170,8 +182,7 @@ MTTO = tarjeta(
     "29 programados en el mes",
     "37 en total al 17 dic")
 
-# la generación ocupa el centro de la primera fila; reubicar la cobertura a su derecha
-nuevas = "".join([resp, GEN, cob, expo, noches, VTI, MTTO])
+nuevas = "".join([resp, GEN, YIELD, cob, expo, noches, VTI, MTTO])
 p = p[:ini] + '<div class="content">' + nuevas + p[fin:]
 
 # panel «Lo que dicen los datos»: más angosto y con letra algo menor
@@ -181,9 +192,9 @@ p = una(p, '<div style="font-size:23px;line-height:1.27;color:var(--tx2)">\n<div
         '<div style="font-size:21px;line-height:1.26;color:var(--tx2)">\n<div class="cn">', nombre="fuente panel")
 p = una(p, '<div class="band rev" data-d="1200">', '<div class="band rev" data-d="1320">', nombre="retardo banda")
 p = una(p, "Seis indicadores con su meta y su valor de octubre;",
-        "Siete indicadores con su meta y, cuando existe, su valor de octubre; VTI: 41 instalados frente a la meta de 50 (al 16 dic): 40 en las 53 casas del cierre más la Casa 300, instalada en diciembre y fuera de las 53 por ser nueva; las otras 13 casas del cierre no tienen VTI; "
-        "generación: 24.603 kWh, 94,7 % de la meta del mes (25.980 kWh) y yield de 1.066 kWh/kWp·año frente a un patrón del mes de 1.126 "
-        "(Σ generación ÷ Σ kWp·días × 365); mantenimientos: 27 ejecutados en noviembre de 29 programados (Plan de Mantenimiento Preventivo, corte 17 dic; Casas 111 y 18PR se reprogramaron al 1-2 dic) y 37 acumulados al 17 dic;", nombre="notas resumen")
+        "Ocho indicadores con su meta y, cuando existe, su valor de octubre; VTI: 41 instalados frente a la meta de 50 (al 16 dic): 40 en las 53 casas del cierre más la Casa 300, instalada en diciembre y fuera de las 53 por ser nueva; las otras 13 casas del cierre no tienen VTI; "
+        "generación: 24.603 kWh, 94,7 % de la meta del mes (25.980 kWh); yield (indicador propio): 1.066 kWh/kWp·año frente a un patrón del mes de 1.126 "
+        "(Σ generación ÷ Σ kWp·días × 365), 94,7 % del patrón; mantenimientos: 27 ejecutados en noviembre de 29 programados (Plan de Mantenimiento Preventivo, corte 17 dic; Casas 111 y 18PR se reprogramaron al 1-2 dic) y 37 acumulados al 17 dic;", nombre="notas resumen")
 pants[1] = p
 
 p = pants[1]
