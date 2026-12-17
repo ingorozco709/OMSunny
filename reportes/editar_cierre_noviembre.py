@@ -824,6 +824,451 @@ for i, q in enumerate(pants):
 assert n_ref == 4, n_ref
 
 # ----------------------------------------------------------------------------------------------
+# 8g. Capítulo del VTI sin diciembre (a pedido del usuario, 17-dic): el cierre es de noviembre, así que las láminas 6, 8, 9 y 10
+#     (y sus menciones en portada, resumen, lámina 3, lámina 7 y anexo A) usan datos hasta el 30 nov. Todas las cifras se
+#     recalculan con los cortes que las propias láminas ya traen (marcas de la 10 y cuadros de la 8): no hay otro origen.
+# ----------------------------------------------------------------------------------------------
+NB = NBSP
+DIAS_NOV = 153.0                       # 1 dic 00:00, contado en días desde el 1 jul 00:00
+MESES_DIA0 = [("Jul", 0), ("Ago", 31), ("Sep", 62), ("Oct", 92), ("Nov", 123)]
+
+
+def pc(ok, n):
+    """Porcentaje entero (.5 hacia arriba)."""
+    return int(100 * ok / n + 0.5)
+
+
+def n_cortes(n):
+    return f"{n} {'corte' if n == 1 else 'cortes'}"
+
+
+def sin_tags(t):
+    return t.replace("&lt;", "<").replace("&gt;", ">")
+
+
+# ---- 8g.1 Lámina 10: se leen las marcas de cada casa y se rearma con corte al 30 nov -------------------------------
+s10 = pants[9]
+assert "VTI · Casa por casa" in s10
+v_ini = s10.index('<g class="vw fl" data-v="a">')
+v_fin = s10.index("</svg></div>", v_ini)
+cuerpo10 = s10[v_ini:v_fin]
+pos_v = [(m.start(), m.group(1)) for m in re.finditer(r'<g class="vw fl" data-v="(\w)">', cuerpo10)]
+assert [k for _, k in pos_v] == ["a", "b", "c"]
+trozos10 = {k: cuerpo10[a:(pos_v[i + 1][0] if i + 1 < 3 else len(cuerpo10))] for i, (a, k) in enumerate(pos_v)}
+
+
+def leer_vista(trozo):
+    """Casas de una vista: nombre, ciudad·marca, fecha del VTI, fecha de las marcas (días desde el 1 jul) azules y naranjas."""
+    x_ini = float(re.search(r'<line x1="([\d.]+)"[^>]*/><text[^>]*>Jul</text>', trozo).group(1))
+    x_dic = float(re.search(r'<line x1="([\d.]+)"[^>]*/><text[^>]*>Dic</text>', trozo).group(1))
+    px_dia = (x_dic - x_ini) / DIAS_NOV
+    filas = []
+    for g in re.findall(r'<g class="fi hv".*?</g>', trozo, flags=re.S):
+        tip = sin_tags(re.search(r'data-tip="([^"]*)"', g).group(1))
+        nombre = re.search(r"<b>(Casa [^<]+)</b>", tip).group(1)
+        marca_tip = re.search(r"</b> · ([^<]*)", tip).group(1)
+        fecha = re.search(r"VTI desde el ([^<]+)", tip)
+        x0 = float(re.search(r'<rect x="([\d.]+)"', g).group(1))
+        ins = re.search(r'<line x1="([\d.]+)"[^>]*stroke="var\(--solar\)"', g)
+        trazos = {c: [(float(x) - x0) / px_dia for x in re.findall(r"M([\d.]+) [\d.]+v", d)]
+                  for d, c in re.findall(r'<path d="([^"]*)" stroke="var\(--(blue|org)\)"', g)}
+        filas.append(dict(nombre=nombre, marca=marca_tip, fecha=fecha.group(1) if fecha else None, tip=tip,
+                          ins=(float(ins.group(1)) - x0) / px_dia if ins else None,
+                          az=trazos.get("blue", []), na=trazos.get("org", [])))
+    return filas
+
+
+filas_a, filas_c = leer_vista(trozos10["a"]), leer_vista(trozos10["c"])
+assert (len(filas_a), len(filas_c)) == (40, 13), (len(filas_a), len(filas_c))
+for r in filas_a:                      # control: las marcas reproducen el «Antes» que ya decía la lámina
+    n_b = sum(1 for d in r["az"] + r["na"] if d < r["ins"])
+    ok_b = sum(1 for d in r["az"] if d < r["ins"])
+    m = re.search(r"Antes: (\d+) cortes · (\d+|—)\s%", r["tip"])
+    assert int(m.group(1)) == n_b and (m.group(2) == "—" or int(m.group(2)) == pc(ok_b, n_b)), (r["nombre"], m.groups(), n_b, ok_b)
+assert max(d for r in filas_a + filas_c for d in r["az"] + r["na"]) > DIAS_NOV      # sí había cortes de diciembre
+assert not [d for r in filas_a + filas_c for d in r["az"] + r["na"] if DIAS_NOV - 0.15 < d < DIAS_NOV + 0.15]   # ninguno en la frontera
+
+for r in filas_a + filas_c:
+    r["az"] = sorted(d for d in r["az"] if d < DIAS_NOV)
+    r["na"] = sorted(d for d in r["na"] if d < DIAS_NOV)
+    r["con"] = r["ins"] is not None and r["ins"] < DIAS_NOV                      # con VTI al 30 nov
+    todos = [(d, 1) for d in r["az"]] + [(d, 0) for d in r["na"]]
+    if r["con"]:
+        r["b"] = (sum(1 for d, _ in todos if d < r["ins"]), sum(o for d, o in todos if d < r["ins"]))
+        r["a"] = (sum(1 for d, _ in todos if d > r["ins"]), sum(o for d, o in todos if d > r["ins"]))
+    else:
+        r["b"] = (len(todos), sum(o for _, o in todos))
+        r["a"] = (0, 0)
+con10 = [r for r in filas_a if r["con"]]
+sin10 = filas_c + [r for r in filas_a if not r["con"]]       # las 13 de siempre y, a continuación, las 12 que lo recibieron el 1 dic
+assert (len(con10), len(sin10)) == (28, 25), (len(con10), len(sin10))
+con_cortes = [r for r in con10 if r["a"][0] > 0]
+n_con_cortes, n_con_ok = len(con_cortes), sum(1 for r in con_cortes if r["a"][1] / r["a"][0] >= 0.9)
+sin_n, sin_ok = sum(r["b"][0] for r in sin10), sum(r["b"][1] for r in sin10)
+
+# lotes (fecha de instalación) para la lámina 9
+lotes = {}
+for r in con10:
+    L = lotes.setdefault(r["fecha"], dict(fecha=r["fecha"], casas=[], nb=0, ob=0, na=0, oa=0))
+    L["casas"].append(r["nombre"])
+    L["nb"] += r["b"][0]; L["ob"] += r["b"][1]; L["na"] += r["a"][0]; L["oa"] += r["a"][1]
+lotes = list(lotes.values())
+assert [L["fecha"] for L in lotes] == ["27 ago", "23 nov", "26 nov"], [L["fecha"] for L in lotes]
+T = dict(casas=len(con10), nb=sum(L["nb"] for L in lotes), ob=sum(L["ob"] for L in lotes),
+         na=sum(L["na"] for L in lotes), oa=sum(L["oa"] for L in lotes))
+P_ANTES, P_DESP = pc(T["ob"], T["nb"]), pc(T["oa"], T["na"])
+# cortes con VTI que salen de las casas con más cortes (Terra by Kaia)
+casas_mas = sorted(con10, key=lambda r: -r["a"][0])[:3]
+assert all("Terra by Kaia" in r["marca"] for r in casas_mas)
+n_tres = sum(r["a"][0] for r in casas_mas)
+L26 = lotes[2]
+
+
+def fila10(r, i, x0, ancho, y, h, f, modo, largo=False):
+    k = ancho / DIAS_NOV
+    xs = lambda d: x0 + d * k
+    n_b, o_b = r["b"]; n_a, o_a = r["a"]
+    if modo == "con":
+        despues = f"Después: {n_cortes(n_a)} · {pc(o_a, n_a)}{NB}% sin hueco" if n_a else "Después: sin cortes hasta el 30 nov"
+        tip = (f"<b>{r['nombre']}</b> · {r['marca']}<br>VTI desde el {r['fecha']}<br>"
+               f"Antes: {n_cortes(n_b)} · {pc(o_b, n_b)}{NB}% sin hueco<br>{despues}")
+        etiqueta = f"{pc(o_b, n_b)} → " + (f"{pc(o_a, n_a)}{NB}%" if n_a else "—")
+    else:
+        tip = f"<b>{r['nombre']}</b> · {r['marca']}<br>Sin VTI al 30 nov<br>{n_cortes(n_b)} · {pc(o_b, n_b)}{NB}% sin hueco"
+        etiqueta = None
+    g = [f'<g class="fi hv" style="--d:{0.2 + 0.022 * i:.3f}s" data-tip="{esc_tip(tip)}">',
+         f'<rect x="{x0:.1f}" y="{y:.1f}" width="{ancho:.1f}" height="{h:.1f}" fill="rgba(157,249,255,.045)" rx="3" />']
+    if modo == "con":
+        xi = xs(r["ins"])
+        g.append(f'<rect x="{xi:.1f}" y="{y:.1f}" width="{x0 + ancho - xi:.1f}" height="{h:.1f}" fill="rgba(89,242,255,.12)" rx="3" />')
+        g.append(f'<line x1="{xi:.1f}" y1="{y - 1:.1f}" x2="{xi:.1f}" y2="{y + h + 1:.1f}" stroke="var(--solar)" stroke-width="3" />')
+    for color, grosor, lista in (("blue", 2.4, r["az"]), ("org", 2.8, r["na"])):
+        if lista:
+            d = "".join(f"M{xs(x):.1f} {y + 2.5:.1f}v{h - 4:.1f}" for x in lista)
+            g.append(f'<path d="{d}" stroke="var(--{color})" stroke-width="{grosor}" fill="none" stroke-linejoin="round" stroke-linecap="round" />')
+    ty = y + h / 2 + 0.39 * f
+    g.append(f'<text x="{x0 - 10:.1f}" y="{ty:.1f}" font-size="{f}" text-anchor="end" font-weight="600" fill="var(--ink2)" >{r["nombre"]}</text>')
+    if modo == "con":
+        txt, color = etiqueta, "var(--ink)"
+    else:
+        txt, color = f"{pc(o_b, n_b)}{NB}%" + (f" · {n_b} cortes" if largo else ""), "var(--tx2)"
+    g.append(f'<text x="{x0 + ancho + 12:.1f}" y="{ty:.1f}" font-size="{f}" text-anchor="start" font-weight="700" fill="{color}" >{txt}</text>')
+    g.append("</g>")
+    return "".join(g)
+
+
+def vista10(clave, filas, modos, x0s, ancho, y0, paso, h, f, por_col, largo=False):
+    """Una vista: líneas de mes por columna y una fila por casa (modos: función casa → 'con'|'sin')."""
+    n_filas = min(por_col, len(filas))
+    fondo = y0 + (n_filas - 1) * paso + h + 2
+    out = [f'<g class="vw fl" data-v="{clave}">']
+    for x0 in x0s[: (len(filas) - 1) // por_col + 1]:
+        for mes, d in MESES_DIA0:
+            x = x0 + d * ancho / DIAS_NOV
+            out.append(f'<line x1="{x:.1f}" y1="36.0" x2="{x:.1f}" y2="{fondo:.1f}" stroke="var(--rule)" stroke-width="1.2" />')
+            out.append(f'<text x="{x + 3:.1f}" y="26.0" font-size="19" text-anchor="start" font-weight="600" fill="var(--mut)" >{mes}</text>')
+    for i, r in enumerate(filas):
+        out.append(fila10(r, i, x0s[i // por_col], ancho, y0 + (i % por_col) * paso, h, f, modos(r), largo))
+    out.append("</g>")
+    return "".join(out)
+
+
+vista_a = vista10("a", con10, lambda r: "con", (120.0, 932.0), 500.0, 38.0, 34.0, 30.0, 20, 14)
+vista_b = vista10("b", con10 + sin10, lambda r: "con" if r["con"] else "sin", (120.0, 682.0, 1244.0), 300.0, 38.0, 27.0, 23.0, 18, 18)
+vista_c = vista10("c", sin10, lambda r: "sin", (128.0, 760.0), 340.0, 38.0, 34.0, 30.0, 18, 13, largo=True)
+s10 = s10[:v_ini] + vista_a + vista_b + vista_c + s10[v_fin:]
+
+# texto de la lámina 10
+pct_sin_hueco_sin = pc(sin_ok, sin_n)
+lista_con = ", ".join(f"Casa {r['nombre'][5:]} {pc(r['a'][1], r['a'][0])} %" for r in con_cortes)
+m_tit = re.search(r'Sin contar el corte del 4 dic, <span class="res ">37 de las 39 casas(<svg.*?</svg></span>) con VTI conservan la tensión en al menos 9 de cada 10 cortes', s10, re.S)
+assert m_tit
+if n_con_cortes == n_con_ok:
+    nuevo_tit = f'Las <span class="res ">{n_con_cortes} casas{m_tit.group(1)} con VTI que ya tuvieron cortes conservan la tensión en al menos 9 de cada 10'
+else:
+    nuevo_tit = f'<span class="res ">{n_con_ok} de las {n_con_cortes} casas{m_tit.group(1)} con VTI que ya tuvieron cortes conservan la tensión en al menos 9 de cada 10'
+s10 = s10[:m_tit.start()] + nuevo_tit + s10[m_tit.end():]
+s10 = una(s10, "Con VTI (40)", f"Con VTI ({len(con10)})", 1, "lámina 10: botón con VTI")
+s10 = una(s10, "Sin VTI (13)", f"Sin VTI ({len(sin10)})", 1, "lámina 10: botón sin VTI")
+s10 = una(s10, "Todas (53)", f"Todas ({len(con10) + len(sin10)})", 1, "lámina 10: botón todas")
+assert len(con10) + len(sin10) == 53
+# tarjeta de la derecha (vista «Sin VTI»)
+s10 = re_una(s10, r'<div class="lab" style="font-size:18px;margin-bottom:6px">Casas sin VTI al 16 dic</div>',
+             '<div class="lab" style="font-size:18px;margin-bottom:6px">Casas sin VTI al 30 nov</div>', 1, "lámina 10: tarjeta")
+s10 = re_una(s10, r'<span class="cnt" data-to="75\.40983606557377" data-dec="0"[^>]*>75[^<]*</span>',
+             cnt(100 * (1 - sin_ok / sin_n), 0, f"{pc(sin_n - sin_ok, sin_n)}{NB}%", NB + "%"), 1, "lámina 10: cifra sin VTI")
+s10 = re_una(s10, r'13 casas · 305 cortes entre el 1 jul y el 16 dic\.',
+             f"{len(sin10)} casas · {num(sin_n)} cortes entre el 1 jul y el{NB}30{NB}nov.", 1, "lámina 10: casas sin VTI")
+s10 = re_una(s10, r'<div class="t">Cada línea es un corte:.*?</div></div></div>',
+             '<div class="t">Cada línea es un corte: antes de la marca amarilla abundan las naranjas; después casi todas son azules. '
+             f'{len(con10) - n_con_cortes} de las {len(con10)} casas con VTI se instalaron el 23 y el 26 nov y no tuvieron cortes antes del cierre de noviembre; '
+             f'las {len(sin10)} casas sin VTI al 30 nov perdieron la tensión en {pc(sin_n - sin_ok, sin_n)} % de sus cortes.</div></div></div>', 1, "lámina 10: qué significa")
+s10 = re_una(s10, r'<span class="src">53 casas del portafolio Sunny, 1 jul–16 dic 2026 \(15:19\);.*?</span>',
+             '<span class="src">53 casas del portafolio Sunny, 1 jul–30 nov 2026; cortes de cualquier duración. Cifras de la derecha: % de cortes sin hueco '
+             'antes → después de instalar. Casa 12: fecha de instalación por confirmar (aquí cuenta sin VTI).</span>', 1, "lámina 10: fuente")
+s10 = re_una(s10, r"<aside hidden>Cada línea vertical es un corte de red.*?</aside>",
+             "<aside hidden>Cada línea vertical es un corte de red de la casa entre el 1 jul y el 30 nov: azul si la casa no perdió la tensión, naranja si la perdió. "
+             "La marca amarilla es la instalación del VTI y la franja clara posterior es el periodo con VTI. A la derecha de cada fila, el porcentaje de cortes sin hueco "
+             f"antes y después de instalar. Al 30 nov hay {len(con10)} casas con VTI; {n_con_cortes} tuvieron cortes después de instalarlo ({lista_con}) y las otras "
+             f"{len(con10) - n_con_cortes} se instalaron el 23 y el 26 nov y no tuvieron cortes antes del cierre. Las {len(sin10)} casas sin VTI al 30 nov "
+             f"(las 13 de siempre y las 12 que lo recibieron el 1 dic) tienen {pct_sin_hueco_sin} % de cortes sin hueco. Los interruptores de arriba cambian entre las casas "
+             "con VTI, todas y las que no lo tienen. Pasa el cursor por una fila para ver el detalle.</aside>", 1, "lámina 10: nota")
+pants[9] = s10
+assert not re.search(r"4 dic|16 dic|diciembre|Dic\b", s10), re.findall(r".{40}(?:4 dic|16 dic|diciembre|Dic\b).{40}", s10)[:3]
+
+
+# ---- 8g.2 Lámina 9: antes y después por lote, sin el interruptor del 4 dic ----------------------------------------------
+s9 = pants[8]
+assert "VTI · Antes y después por lote" in s9
+X0_9, ESC_9 = 290.0, 6.4
+
+
+def fila9(i, etiqueta, sub, d, total=False):
+    y0 = 20 + 102 * i
+    nb, ob, na, oa = d["nb"], d["ob"], d["na"], d["oa"]
+    wb, wa = 100 * ob / nb * ESC_9, 100 * oa / na * ESC_9
+    t0 = 0.22 * i
+    tip_b = (f"<b>{etiqueta} · antes del VTI</b><br>{pc(ob, nb)}{NB}% de {num(nb)} cortes sin perder la tensión<br>"
+             f"{num(nb - ob)} cortes con hueco")
+    tip_a = (f"<b>{etiqueta} · con VTI</b><br>{pc(oa, na)}{NB}% de {num(na)} cortes sin perder la tensión<br>"
+             f"{num(na - oa)} cortes con hueco" + ("<br><i>Muestra pequeña</i>" if na < 30 else ""))
+    o = []
+    if total:
+        o.append(f'<rect x="0.0" y="{y0 - 14}" width="1080.0" height="94.0" fill="rgba(157,249,255,.05)" rx="16" class="fi" style="--d:{0.2 + t0:.3f}s"/>')
+    o.append(f'<text x="14.0" y="{y0 + 30}" font-size="30" text-anchor="start" font-weight="700" fill="var(--ink)" class="fi" style="--d:{0.2 + t0:.3f}s">{etiqueta}</text>')
+    o.append(f'<text x="14.0" y="{y0 + 60}" font-size="22" text-anchor="start" font-weight="400" fill="var(--mut)" class="fi" style="--d:{0.2 + t0:.3f}s">{sub}</text>')
+    o.append(f'<rect x="{X0_9:.1f}" y="{y0}" width="{wb:.1f}" height="32.0" fill="var(--org)" rx="6" class="bx hv" style="--d:{0.26 + t0:.3f}s" data-tip="{esc_tip(tip_b)}"/>')
+    o.append(f'<text x="{X0_9 + wb + 12:.1f}" y="{y0 + 25}" font-size="27" text-anchor="start" font-weight="700" fill="var(--orgd)" class="fi" style="--d:{0.7 + t0:.3f}s">{pc(ob, nb)}{NB}%</text>')
+    o.append(f'<text x="{X0_9 + wb + 82:.1f}" y="{y0 + 25}" font-size="19" text-anchor="start" font-weight="400" fill="var(--mut)" class="fi" style="--d:{0.7 + t0:.3f}s">{num(nb)} cortes</text>')
+    o.append(f'<rect x="{X0_9:.1f}" y="{y0 + 38}" width="{wa:.1f}" height="32.0" fill="var(--blue)" rx="6" class="bx hv bd" style="--d:{0.34 + t0:.3f}s" data-tip="{esc_tip(tip_a)}"/>')
+    sep = 92 if pc(oa, na) >= 100 else 82
+    o.append(f'<text x="{X0_9 + wa + 12:.1f}" y="{y0 + 63}" font-size="27" text-anchor="start" font-weight="700" fill="var(--bess)" class="fi" style="--d:{0.84 + t0:.3f}s">{pc(oa, na)}{NB}%</text>')
+    o.append(f'<text x="{X0_9 + wa + sep:.1f}" y="{y0 + 63}" font-size="19" text-anchor="start" font-weight="400" fill="var(--mut)" class="fi" style="--d:{0.84 + t0:.3f}s">{num(na)} cortes</text>')
+    return "".join(o)
+
+
+filas9 = []
+subs9 = {"27 ago": "1 casa · " + lotes[0]["casas"][0], "23 nov": f"{len(lotes[1]['casas'])} casas", "26 nov": f"{len(lotes[2]['casas'])} casas"}
+for i, L in enumerate(lotes):
+    filas9.append(fila9(i, L["fecha"], subs9[L["fecha"]], L))
+filas9.append(fila9(len(lotes), "Total", f"{T['casas']} casas", T, total=True))
+fondo9 = 20 + 102 * len(lotes) + 84
+svg9 = [f'<svg viewBox="0 0 1100 {fondo9 + 30}" width="1100" height="{fondo9 + 30}" xmlns="http://www.w3.org/2000/svg" >']
+for j, v in enumerate((0, 25, 50, 75, 100)):
+    x = X0_9 + v * ESC_9
+    svg9.append(f'<line x1="{x:.1f}" y1="8.0" x2="{x:.1f}" y2="{fondo9:.1f}" stroke="var(--rule)" stroke-width="{2.5 if v == 0 else 1.5}" />')
+    svg9.append(f'<text x="{x:.1f}" y="{fondo9 + 24:.1f}" font-size="20" text-anchor="middle" font-weight="400" fill="var(--mut)" >{v}{NB}%</text>')
+svg9 += filas9 + ["</svg>"]
+p_ant_f, p_des_f = 100 * T["ob"] / T["nb"], 100 * T["oa"] / T["na"]
+tres = ", ".join(r["nombre"][5:] for r in casas_mas[:-1]) + " y " + casas_mas[-1]["nombre"][5:]
+contenido9 = (
+    '<div class="content"><div class="wr" id="vz4" style="position:absolute;left:0;top:0;width:1728px;height:600px">'
+    '<div class="rev " data-d="360" style="left:0px;top:0px;width:1728px;height:56px;display:flex;align-items:center;gap:12px">'
+    '<div class="chv"><span><i style="background:var(--x)"></i>Antes del VTI</span><span><i style="background:var(--bess)"></i>Con VTI</span>'
+    '<span style="color:var(--tx3)">% de cortes sin que la casa perdiera la tensión</span></div></div>'
+    f'<div class="rev " data-d="480" style="left:0px;top:62px;width:1100px;height:{fondo9 + 30}px;">{"".join(svg9)}</div>'
+    '<div class="rev " data-d="600" style="left:1150px;top:62px;width:578px;height:460px;">'
+    '<div class="lab" style="margin-bottom:8px">Lo que cambió con el VTI</div>'
+    f'<div class="sm" style="margin-bottom:12px">{T["casas"]} casas con VTI al 30 nov: {num(T["nb"])} cortes antes de instalarlo y {num(T["na"])} después.</div>'
+    f'<div class="kv" style="margin-bottom:12px"><div style="display:flex;align-items:baseline;gap:18px"><span class="big o">{cnt(p_ant_f, 0, f"{P_ANTES}{NB}%", NB + "%")}</span>'
+    '<span class="sm">de los cortes sin perder la tensión antes del VTI</span></div></div>'
+    f'<div class="kv" style="margin-bottom:12px"><div style="display:flex;align-items:baseline;gap:18px"><span class="big c">{cnt(p_des_f, 0, f"{P_DESP}{NB}%", NB + "%")}</span>'
+    '<span class="sm">con VTI</span></div></div>'
+    f'<div class="sm" style="padding:0 6px">Muestra pequeña en el lote del 26 nov: {n_cortes(L26["na"])} después de instalar. '
+    f'{n_tres} de los {T["na"]} cortes con VTI son de las Casas {tres}, en Terra by Kaia.</div>'
+    "</div></div></div>")
+i_cont, i_band = s9.index('<div class="content">'), s9.index('<div class="band rev"')
+s9 = s9[:i_cont] + contenido9 + s9[i_band:]
+m_t9 = re.search(r'Con el VTI, las mismas casas pasaron <span class="res ">de 31\s%\sa\s93\s%(<svg.*?</svg></span>) de cortes sin perder la tensión; sin el corte del 4 dic, a 97\s%</h1>', s9, re.S)
+assert m_t9
+s9 = s9[:m_t9.start()] + f'Con el VTI, las mismas casas pasaron <span class="res ">de {P_ANTES}{NB}% a {P_DESP}{NB}%{m_t9.group(1)} de cortes sin perder la tensión</h1>' + s9[m_t9.end():]
+s9 = re_una(s9, r'<div class="t">Antes del VTI las casas perdían la tensión en 7 de cada 10 cortes;.*?</div></div></div>',
+            f'<div class="t">Antes del VTI las casas perdían la tensión en 7 de cada 10 cortes; después, en menos de 1 de cada 50. '
+            f'El lote del 26 nov solo tuvo {n_cortes(L26["na"])} después de instalar: casi toda la evidencia sale de tres casas de Terra by Kaia.</div></div></div>', 1, "lámina 9: qué significa")
+s9 = re_una(s9, r'<span class="src">Casas con VTI al 16 dic 2026 \(15:19\).*?</span>',
+            f'<span class="src">{T["casas"]} casas con VTI al 30 nov 2026 (de las 53), cortes de cualquier duración. Antes y después según la fecha de instalación de cada casa; '
+            'las maniobras de instalación no cuentan.</span>', 1, "lámina 9: fuente")
+s9 = re_una(s9, r"<aside hidden>Cada fila agrupa.*?</aside>",
+            "<aside hidden>Cada fila agrupa las casas instaladas en la misma fecha. Naranja: porcentaje de cortes en que la casa no perdió la tensión antes del VTI. "
+            "Azul: el mismo porcentaje después de instalarlo. "
+            f"Total de las {T['casas']} casas con VTI al 30 nov: {P_ANTES} % antes ({num(T['nb'])} cortes) y {P_DESP} % después ({num(T['na'])} cortes). "
+            f"El lote del 26 nov tuvo solo {n_cortes(L26['na'])} después de instalar; {n_tres} de los {T['na']} cortes con VTI son de las Casas {tres}.</aside>", 1, "lámina 9: nota")
+pants[8] = s9
+assert not re.search(r"4 dic|16 dic|diciembre|1 dic|Dic\b", s9), re.findall(r".{40}(?:4 dic|16 dic|diciembre|1 dic|Dic\b).{40}", s9)[:3]
+
+# ---- 8g.3 Lámina 8: los cuadros de diciembre salen (están al final de cada bloque, así que los demás no se mueven) -------------
+s8 = pants[7]
+assert "VTI · Mismo corte, dos resultados" in s8
+RX8 = re.compile(r'<rect x="([\d.]+)" y="([\d.]+)" width="17\.0" height="17\.0" fill="var\((--blue|--org)\)" rx="4" class="fi hv cl (b\d)" style="--d:[\d.]+s" data-tip="([^"]*)"/>')
+r8 = list(RX8.finditer(s8))
+assert len(r8) == 657, len(r8)
+MES8 = {"ago": 8, "sep": 9, "oct": 10, "nov": 11, "dic": 12}
+c8 = []
+for m in r8:
+    tip = sin_tags(m.group(5))
+    dd, mm, hh, mi = re.search(r"· (\d+) (\w+) (\d+):(\d+)", tip).groups()
+    c8.append(dict(m=m, blq=0 if float(m.group(2)) < 233 else 1, ok=m.group(3) == "--blue", cls=m.group(4), mes=MES8[mm],
+                   t=dt.datetime(2026, MES8[mm], int(dd), int(hh), int(mi)), casa=re.search(r"<b>Casa ([^<]+)</b>", tip).group(1)))
+for blq in (0, 1):                     # cada bloque va primero con los cortes sin hueco (azules) y luego con hueco (naranjas), cada grupo por fecha
+    claves = [(not c["ok"], c["t"]) for c in c8 if c["blq"] == blq]
+    assert claves == sorted(claves), blq
+assert (sum(1 for c in c8 if c["blq"] == 0), sum(1 for c in c8 if c["blq"] == 1)) == (233, 424)
+
+
+def eventos(lista):
+    """Cortes de una misma ciudad con menos de 2 min de diferencia entre uno y el siguiente (como la lámina original: 80 eventos)."""
+    n = {}
+    for ciudad in ("Turbaco", "Barranquilla"):
+        rs = sorted((c for c in lista if (c["casa"].endswith("p") and not c["casa"].endswith("PC")) == (ciudad == "Turbaco")), key=lambda c: c["t"])
+        evs, cur = [], []
+        for c in rs:
+            if cur and (c["t"] - cur[-1]["t"]).total_seconds() > 120:
+                evs.append(cur); cur = []
+            cur.append(c)
+        if cur:
+            evs.append(cur)
+        n[ciudad] = sum(1 for e in evs if {x["blq"] for x in e} == {0, 1})
+    return n
+
+
+assert eventos(c8) == {"Turbaco": 1, "Barranquilla": 79}, eventos(c8)       # igual que decía la lámina (80 eventos)
+c8n = [c for c in c8 if c["mes"] != 12]
+ev8 = eventos(c8n)
+assert ev8 == {"Turbaco": 0, "Barranquilla": 77}, ev8
+# se vuelven a acomodar los cuadros en la rejilla (36 por fila, 21 px), conservando el orden; el retraso de la animación sigue la misma fórmula
+for blq, y_ini in ((1, 247.0), (0, 38.0)):                      # de atrás hacia adelante para no mover las posiciones que faltan
+    del_bloque = [c for c in c8 if c["blq"] == blq]
+    a, b = del_bloque[0]["m"].start(), del_bloque[-1]["m"].end()
+    assert s8[a:b] == "".join(c["m"].group(0) for c in del_bloque)        # los cuadros del bloque son un tramo continuo
+    nuevos = []
+    for j, c in enumerate([c for c in del_bloque if c["mes"] != 12]):
+        fila, col = divmod(j, 36)
+        nuevos.append(f'<rect x="{col * 21.0:.1f}" y="{y_ini + fila * 21.0:.1f}" width="17.0" height="17.0" fill="var({c["m"].group(3)})" rx="4" '
+                      f'class="fi hv cl {c["cls"]}" style="--d:{0.25 + 0.016 * col + 0.009 * fila:.3f}s" data-tip="{c["m"].group(5)}"/>')
+    s8 = s8[:a] + "".join(nuevos) + s8[b:]
+assert len(RX8.findall(s8)) == len(c8n)
+
+
+def cuenta8(blq, cls=None):
+    xs = [c for c in c8n if c["blq"] == blq and (cls is None or c["cls"] == cls)]
+    return sum(1 for c in xs if c["ok"]), len(xs)
+
+
+n_vti, n_sin = cuenta8(0)[1], cuenta8(1)[1]
+ok_vti, ok_sin = cuenta8(0)[0], cuenta8(1)[0]
+P8_VTI, P8_SIN = pc(ok_vti, n_vti), pc(ok_sin, n_sin)
+
+
+def panel8(clave, cls):
+    (a_ok, a_n), (b_ok, b_n) = cuenta8(0, cls), cuenta8(1, cls)
+    pa, pb = 100 * a_ok / a_n, 100 * b_ok / b_n
+
+    def kv(color, etiqueta, p, ok, n):
+        return ('<div class="kv" style="margin-bottom:14px"><div class="lab" style="font-size:18px;margin-bottom:4px">' + etiqueta + '</div>'
+                '<div style="display:flex;align-items:baseline;gap:22px"><span class="big ' + color + '">' + cnt(p, 1, f"{num(p, 1)}{NB}%", NB + "%") + '</span>'
+                f'<span class="sm">de los cortes sin perder la tensión<br>{ok} de {n} cortes</span></div></div>')
+    return (f'<div class="vw" data-v="{clave}">' + kv("c", "Casas con VTI", pa, a_ok, a_n) + kv("o", "Casas sin VTI", pb, b_ok, b_n) +
+            f'<div class="sm" style="padding:0 6px">Diferencia: <b style="color:var(--tx)">{con_signo(pa - pb, 1)} pp</b> a favor de las casas con VTI.</div></div>')
+
+
+i_p0 = s8.index('<div class="rev " data-d="600" style="left:850px;top:62px;width:878px;height:400px;">') + len('<div class="rev " data-d="600" style="left:850px;top:62px;width:878px;height:400px;">')
+i_p1 = s8.index('</div><div class="rev " data-d="720" style="left:850px;top:410px')
+s8 = s8[:i_p0] + panel8("a", None) + panel8("b", "b1") + panel8("c", "b2") + panel8("d", "b3") + s8[i_p1:]
+s8 = re_una(s8, r'<span class="res ">98\s%\sde los casos<svg', f'<span class="res ">{P8_VTI}{NB}% de los casos<svg', 1, "lámina 8: título 98")
+s8 = re_una(s8, r"; las que no, en 26\s%</h1>", f"; las que no, en {P8_SIN}{NB}%</h1>", 1, "lámina 8: título 26")
+s8 = re_una(s8, r"Casas con VTI · 233 cortes</text>", f"Casas con VTI · {n_vti} cortes</text>", 1, "lámina 8: rótulo con VTI")
+s8 = re_una(s8, r"Casas sin VTI · 424 cortes</text>", f"Casas sin VTI · {n_sin} cortes</text>", 1, "lámina 8: rótulo sin VTI")
+n_hueco_vti = n_vti - ok_vti
+s8 = re_una(s8, r'<div class="t">En 80 eventos de red hubo casas con y sin VTI en la misma ciudad\..*?</div></div></div>',
+            f'<div class="t">En {ev8["Barranquilla"]} eventos de red de Barranquilla hubo casas con y sin VTI. Sin VTI, la casa perdió la tensión en tres de cada cuatro cortes; '
+            f'con VTI, en {100 - P8_VTI} de cada 100. La ventaja se mantiene en cortes cortos y largos.</div></div></div>', 1, "lámina 8: qué significa")
+s8 = re_una(s8, r'<span class="src">80 eventos de red \(79 en Barranquilla y 1 en Turbaco\), 2 jul–16 dic 2026 \(15:19\),',
+            f'<span class="src">{ev8["Barranquilla"]} eventos de red en Barranquilla, 2 jul–30 nov 2026,', 1, "lámina 8: fuente")
+vistas_txt = []
+for cls, nombre in ((None, "todos"), ("b1", "menos de 10 s"), ("b2", "de 10 s a 2 min"), ("b3", "más de 2 min")):
+    (a_ok, a_n), (b_ok, b_n) = cuenta8(0, cls), cuenta8(1, cls)
+    vistas_txt.append((nombre, pc(a_ok, a_n), pc(b_ok, b_n)))
+s8 = re_una(s8, r"<aside hidden>Cada cuadro es un corte de red.*?</aside>",
+            f"<aside hidden>Cada cuadro es un corte de red de una casa, en los {ev8['Barranquilla']} eventos (cortes de casas de la misma ciudad con menos de 3 min de diferencia) en que había al mismo tiempo "
+            f"casas con VTI ({n_vti} cortes) y sin VTI ({n_sin} cortes). Azul: la casa no perdió la tensión en ningún momento del corte. Naranja: la perdió. "
+            "El filtro de arriba oscurece los cortes que no pertenecen a la duración elegida y actualiza las cifras: la ventaja se mantiene en cortes de menos de 10 s "
+            f"({vistas_txt[1][1]} % con VTI y {vistas_txt[1][2]} % sin VTI), de 10 s a 2 min ({vistas_txt[2][1]} % y {vistas_txt[2][2]} %) y de más de 2 min ({vistas_txt[3][1]} % y {vistas_txt[3][2]} %). "
+            "Pasa el cursor por un cuadro para ver la casa, la hora y la duración.</aside>", 1, "lámina 8: nota")
+pants[7] = s8
+assert not re.search(r"16 dic|\bdic\b|diciembre|Turbaco", re.sub(r'data-tip="[^"]*"', "", s8)), re.findall(r".{40}(?:16 dic|\bdic\b|diciembre|Turbaco).{40}", s8)[:3]
+assert P8_VTI == 98, P8_VTI            # el título de la lámina 6 («98 % de los cortes») sigue siendo cierto
+
+# ---- 8g.4 Lámina 6: sale la columna «Dic*» y el eje se reparte entre julio y noviembre ------------------------------
+s6 = pants[5]
+assert "VTI · Evolución del respaldo" in s6
+sv0 = s6.index('<svg viewBox="0 0 1060 548"')
+sv1 = s6.index("</svg>", sv0) + len("</svg>")
+svg6 = s6[sv0:sv1]
+for patron, nombre in [
+    (r'<path d="M803\.6,56\.0 L966\.0,260\.5"[^>]*/>', "línea naranja a dic"),
+    (r'<circle cx="966\.0" cy="260\.5"[^>]*/>', "punto de dic"),
+    (r'<text x="966\.0" y="306\.5"[^>]*>51,6\s%</text>', "51,6 %"),
+    (r'<line x1="966\.0" y1="244\.5"[^>]*/>', "línea punteada"),
+    (r'<circle cx="966\.0" cy="40\.3"[^>]*/>', "aro 95,9 %"),
+    (r'<text x="942\.0" y="48\.3"[^>]*>95,9\s%</text>', "95,9 %"),
+    (r'<text x="942\.0" y="268\.5"[^>]*>batería agotada · corte del 4 dic en Cali</text>', "etiqueta batería agotada"),
+    (r'<circle[^>]*data-tip="[^"]*Dic \(1–16 dic\)[^"]*"/>', "puntos de dic en la vista 2"),
+    (r'<text x="972\.0" y="(?:56\.5|234\.1)"[^>]*>(?:80,4|40,9)\s%</text>', "etiquetas de dic en la vista 2"),
+    (r'<text x="966\.0" y="354\.0"[^>]*>Dic\*</text>', "eje Dic*"),
+    (r'<rect x="932\.0" y="436\.0" width="68\.0" height="92\.0"[^>]*/>', "barra de dic"),
+    (r'<text x="966\.0" y="426\.0"[^>]*>40</text>', "40 casas de dic"),
+    (r'<text x="1030\.0" y="396\.0"[^>]*>\* diciembre: del 1 al 16</text>', "nota * diciembre"),
+]:
+    n_esp = {"puntos de dic en la vista 2": 3, "etiquetas de dic en la vista 2": 2}.get(nombre, 1)
+    svg6 = re_una(svg6, patron, "", n_esp, "lámina 6: " + nombre)
+for viejo in (" L966.0,196.1", " L966.0,98.5", " L966.0,78.5"):
+    assert svg6.count(viejo) == 1, viejo
+    svg6 = svg6.replace(viejo, "")
+# los cinco meses se reparten a lo ancho (antes eran seis columnas)
+MAPC = {"154.0": "154.0", "316.4": "357.0", "478.8": "560.0", "641.2": "763.0", "803.6": "966.0"}
+MAPR = {"120.0": "120.0", "282.4": "323.0", "444.8": "526.0", "607.2": "729.0", "769.6": "932.0"}
+MAPE = {"789.6": "952.0"}
+
+
+def mover6(m):
+    tag, atr, x = m.group(1), m.group(2), m.group(3)
+    tabla = MAPR if (tag == "rect") else {**MAPC, **MAPE}
+    return f'<{tag} {atr}="{tabla.get(x, x)}"' if atr in ("x", "cx") else m.group(0)
+
+
+svg6 = re.sub(r'<(text|rect|circle) (x|cx)="([\d.]+)"', mover6, svg6)
+svg6 = re.sub(r"([ML])(\d+\.\d),(\d+(?:\.\d)?)", lambda m: f"{m.group(1)}{MAPC.get(m.group(2), m.group(2))},{m.group(3)}", svg6)
+# la etiqueta «98,4 %» del punto de noviembre quedaba cortada arriba del gráfico: va debajo del punto
+assert svg6.count('<text x="966.0" y="2.7"') == 1
+svg6 = svg6.replace('<text x="966.0" y="2.7"', '<text x="966.0" y="66.0"')
+s6 = s6[:sv0] + svg6 + s6[sv1:]
+s6 = re_una(s6, r'<div class="ml"><b class="m">Dic\*</b>.*?</div>', "", 1, "lámina 6: fila Dic*")
+s6 = re_una(s6, r"Jul–oct: cifras del cierre mensual\. Nov y dic: mismo criterio, calculado con los datos actuales\.",
+            "Jul–oct: cifras del cierre mensual. Nov: mismo criterio, calculado con los datos actuales.", 1, "lámina 6: nota del índice")
+s6 = re_una(s6, r'<div class="kv"><div class="lab" style="font-size:18px;margin-bottom:4px">Diciembre \(1–16\)</div>.*?sin el corte del 4 dic · 83</div></div></div></div>',
+            "", 1, "lámina 6: diciembre en la vista 2")
+s6 = re_una(s6, r"2 jul–16 dic 2026 \(15:19\)", "2 jul–30 nov 2026", 1, "lámina 6: fuente")
+s6 = re_una(s6, r"<aside hidden>Vista 1:.*?</aside>",
+            "<aside hidden>Vista 1: índice de respaldo mensual (cifras del cierre jul–oct; nov con el mismo criterio). Vista 2: porcentaje de cortes (cualquier duración) "
+            "en que la casa no perdió la tensión, para todas las casas, las que ya tenían VTI en ese corte y las que no. Agosto a octubre: la muestra con VTI es solo la Casa 155. "
+            "Casas con VTI al cierre: 0 en julio, 1 en agosto a octubre y 28 en noviembre (23 y 26 nov). Usa el interruptor de arriba para cambiar de vista; "
+            "pasa el cursor sobre los puntos y las barras.</aside>", 1, "lámina 6: nota")
+pants[5] = s6
+assert not re.search(r"16 dic|\bdic\b|diciembre|Dic\b", re.sub(r'data-tip="[^"]*"', "", s6)), re.findall(r".{40}(?:16 dic|\bdic\b|diciembre|Dic\b).{40}", s6)[:3]
+
+# ---- 8g.5 Menciones en portada, resumen, lámina 3, lámina 7 y anexo A -----------------------------------------------------
+pants[0] = una(pants[0], "con datos hasta el 16 dic.", "con datos hasta el 30 nov.", 1, "portada: datos hasta")
+pants[1] = una(pants[1], "En las 40 casas con VTI, la casa conserva la tensión en 93 % de los cortes (antes de instalarlo: 31 %). En los mismos cortes, 98 % con VTI frente a 26 % sin él (láminas 6 a 11).",
+               f"En las {T['casas']} casas con VTI al 30 nov, la casa conserva la tensión en {P_DESP} % de los cortes (antes de instalarlo: {P_ANTES} %); "
+               f"en los mismos cortes de red, {P8_VTI} % con VTI frente a {P8_SIN} % sin él (láminas 6 a 11).", 1, "resumen: VTI")
+pants[1] = una(pants[1], "VTI: cortes de cualquier duración, datos hasta el 16 dic 15:19;", "VTI: cortes de cualquier duración, datos hasta el 30 nov;", 1, "resumen: nota")
+pants[2] = una(pants[2], "La evolución completa, con diciembre y el efecto de los VTI, está en la lámina 6.", "La evolución completa y el efecto de los VTI están en la lámina 6.", 1, "lámina 3: nota")
+pants[6] = una(pants[6], "2 jul–16 dic 2026.", "2 jul–30 nov 2026.", 1, "lámina 7: fuente")
+pants[16] = una(pants[16], "noviembre y diciembre, el mismo criterio.", "noviembre, el mismo criterio.", 1, "anexo A: índice")
+pants[16] = una(pants[16], "la Casa 12 usa el 1 dic (fecha por confirmar) y la 300 no se cuenta. Datos hasta el 16 dic 15:19.",
+                f"al 30 nov son {T['casas']} casas (las instaladas desde el 1 dic cuentan sin VTI; la Casa 12, con fecha por confirmar, también) y la 300 no se cuenta. Datos hasta el 30 nov.", 1, "anexo A: VTI")
+
+# ----------------------------------------------------------------------------------------------
 # 9. Numeración de pie de página: secuencial (20 láminas, con la de mantenimiento en la 15, + 3 del anexo C al final)
 # ----------------------------------------------------------------------------------------------
 TOTAL = len(pants) + len(nuevas_c)
