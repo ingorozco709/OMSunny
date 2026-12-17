@@ -56,7 +56,7 @@ cola = ""  # lo que sigue a la última lámina viaja dentro de pants[-1]; no se 
 # 0. Cabecera: título/descripción y CSS de la banda inferior (una sola columna)
 # ----------------------------------------------------------------------------------------------
 cabeza = una(cabeza, "respaldo, evolución con los VTI, batería, generación, consumo, equipos y decisiones.",
-             "respaldo, evolución con los VTI, batería, generación, consumo y decisiones.", nombre="meta description")
+             "respaldo, evolución con los VTI, batería, generación y consumo.", nombre="meta description")
 cabeza = una(cabeza, "grid-template-columns:1fr 1fr;column-gap:36px}", "grid-template-columns:1fr;column-gap:36px}",
              nombre="CSS .band una columna")
 # la banda ahora ocupa todo el ancho: un poco más alta y con texto algo mayor
@@ -411,57 +411,44 @@ p = una(p, "Correlaciones con el patrón mensual de cada mes.</span>",
 pants[14] = p
 
 # ----------------------------------------------------------------------------------------------
-# 8. Eliminar las hojas de Equipos (17, 18) y de Seguimiento (19) (punto 11); «Decisiones» se conserva
+# 8. Eliminar las hojas de Equipos (17, 18), Seguimiento (19) y Decisiones (20) (punto 11 y petición posterior)
 # ----------------------------------------------------------------------------------------------
 for i in (16, 17, 18):
     assert re.search(r'data-sec="(Equipos|Seguimiento)"', pants[i][:80]), i
     assert "Seguimiento</div>" in pants[i] or "Equipos</div>" in pants[i] or "Calidad de datos</div>" in pants[i], i
 assert 'class="kick rev" data-d="0">Decisiones' in pants[19]
-pants = pants[:16] + pants[19:]
-assert len(pants) == 21
+assert 'data-sec="Anexos"' in pants[20][:80]
+pants = pants[:16] + pants[20:]
+assert len(pants) == 20
 
-# la lámina de decisiones queda sola en su sección: se llama «Decisiones»
-p = pants[16]
-p = una(p, '<div class="pant" data-sec="Seguimiento"><section class="slide  t-l" data-sec="Seguimiento">',
-        '<div class="pant" data-sec="Decisiones"><section class="slide  t-l" data-sec="Decisiones">', nombre="sección decisiones")
-# Casa 205 (inversor cambiado en diciembre por garantía) y Casa 101 (visita)
-p = una(p, ": visitar nueve casas, fijar una meta de noches en el piso y adoptar el patrón mensual",
-        ": visitar ocho casas, fijar una meta de noches en el piso y adoptar el patrón mensual", nombre="decisiones: título")
-p = una(p, "Visita técnica a las Casas 205 y 101 (Terra by Kaia): revisar la transferencia con la batería cargada",
-        "Casa 205: inversor cambiado en diciembre por garantía (falla al pasar a offgrid). Casa 101 (Terra by Kaia): visita técnica para revisar la transferencia con la batería cargada",
-        nombre="decisiones: fila 1")
-p = una(p, "2,35 h sin tensión (42 % del mes)",
-        "2,35 h sin tensión (42 % del mes): 1,93 h la 205 y 0,41 h la 101", nombre="decisiones: impacto 1")
-p = una(p, "<b>Aprobar visitas técnicas a 9 casas:</b> 205, 101, 18Ap, 10p, 15p, 23p, 60p, 415p y 435p.",
-        "<b>Aprobar visitas técnicas a 8 casas:</b> 101, 18Ap, 10p, 15p, 23p, 60p, 415p y 435p. El inversor de la 205 ya se cambió en diciembre por garantía.",
-        nombre="decisiones: decisión 1")
-p = una(p, "tres son de respaldo (láminas 5 y 17), una de generación (lámina 14), una de medición (lámina 18) y una de los VTI (láminas 6 a 12).",
-        "tres son de respaldo (lámina 5), una de generación (lámina 14), una de medición (contadores Deye congelados) y una de los VTI (láminas 6 a 12).",
-        nombre="decisiones: notas refs")
-p = una(p, "sin visitas no se cierran los casos de la 205, la 101 y la 18Ap;",
-        "sin visitas no se cierran los casos de la 101 y la 18Ap (la 205 quedó resuelta con el cambio del inversor en diciembre, por garantía);",
-        nombre="decisiones: notas 205")
-pants[16] = p
-
-# referencia a la lámina de decisiones (era la 20, ahora la 17); está en las notas de la lámina de respaldo
+# referencias a la lámina de decisiones que ya no existe
+hechos = 0
 for i, p in enumerate(pants):
     if "Las decisiones del comité están en la lámina 20." in p:
-        pants[i] = una(p, "Las decisiones del comité están en la lámina 20.", "Las decisiones del comité están en la lámina 17.", nombre="ref lámina 20")
-        break
-else:
-    sys.exit("no se encontró la referencia a la lámina 20")
+        pants[i] = una(p, " Las decisiones del comité están en la lámina 20.", "", nombre="ref lámina 20")
+        hechos += 1
+assert hechos == 1, hechos
+# la tarjeta de noches del resumen remitía a la «decisión 2» (meta por definir en el comité)
+hechos = 0
+for i, p in enumerate(pants):
+    if "Meta por definir (decisión 2)" in p:
+        pants[i] = una(p, "Meta por definir (decisión 2)", "Meta por definir", nombre="noches: decisión 2")
+        hechos += 1
+assert hechos == 1, hechos
+for p in pants:
+    assert "lámina 17" not in p.replace("láminas 6 a 12", ""), "queda una referencia a la lámina 17"
 
 # ----------------------------------------------------------------------------------------------
-# 9. Numeración de pie de página: N/24 -> N'/21
+# 9. Numeración de pie de página: N/24 -> N'/20
 # ----------------------------------------------------------------------------------------------
 salida = cabeza + "".join(pants)
 viejos = re.findall(r"<b>(\d+)</b>/24", salida)
-assert len(viejos) == 20, len(viejos)     # 20 láminas con pie (la portada no lo lleva)
+assert len(viejos) == 19, len(viejos)     # 19 láminas con pie (la portada no lo lleva)
 
 
 def nuevo_n(m):
     n = int(m.group(1))
-    return f"<b>{n if n <= 16 else n - 3}</b>/21"
+    return f"<b>{n if n <= 16 else n - 4}</b>/20"
 
 
 salida = re.sub(r"<b>(\d+)</b>/24", nuevo_n, salida)
