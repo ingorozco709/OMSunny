@@ -3,11 +3,14 @@
 
 Uso:  python3 editar_cierre_noviembre.py ORIGINAL.html SALIDA.html
 
-No toca Metrum ni recalcula nada: solo edita el HTML. Cada reemplazo exige que su anclaje coincida
+No toca Metrum: solo edita el HTML. La desviación del consumo frente al diseño (anexo C) se calcula con las cifras del propio
+documento (kWh/día y días de cada casa) y con datos/consumo_diseno_v5.json (columna «Consumo Mensual Diseño» de Casas_V5.xlsx). Cada reemplazo exige que su anclaje coincida
 exactamente las veces esperadas; si no, se detiene sin escribir la salida.
 """
+import json
 import re
 import sys
+from pathlib import Path
 
 ENTRADA, SALIDA = sys.argv[1], sys.argv[2]
 html = open(ENTRADA, encoding="utf8").read()
@@ -470,8 +473,110 @@ for k, n in zip(IDX_ANEXO, (18, 18, 17)):
                    nombre=f"anexo B nota {k}")
 
 # ----------------------------------------------------------------------------------------------
-# 9. Numeración de pie de página: N/24 -> N'/20
+# 8c. Consumo frente al diseño con Casas V5: lámina 16, límites del anexo A y nuevo anexo C
 # ----------------------------------------------------------------------------------------------
+DISENO = json.loads((Path(__file__).resolve().parent / "datos" / "consumo_diseno_v5.json").read_text(encoding="utf8"))["casas"]
+MENOS = "\u2212"
+
+
+def num(x, dec=0):
+    """Número con formato es-CO: punto de miles y coma decimal."""
+    return f"{abs(x):,.{dec}f}".replace(",", "§").replace(".", ",").replace("§", ".")
+
+
+def con_signo(x, dec=0):
+    return ("+" if round(x, dec) >= 0 else MENOS) + num(x, dec)
+
+
+def a_float(t):
+    return float(t.replace(".", "").replace(",", "."))
+
+
+# kWp del portafolio: el mismo total del anexo B (la suma de los kWp redondeados por casa daría 285,8)
+KWP_TOTAL = re.findall(r"<td[^>]*>(.*?)</td>", re.search(r'<tr class="tot".*?</tr>', pants[19], re.S).group(0), re.S)[3]
+assert KWP_TOTAL == "285,7", KWP_TOTAL
+casas_c = []
+for k in IDX_ANEXO:
+    for fila in re.findall(r'<tr style="--i:\d+">.*?</tr>', pants[k], re.S):
+        celdas = re.findall(r"<td[^>]*>(.*?)</td>", fila, re.S)
+        nombre = re.sub(r"<svg.*?</svg>", "", celdas[0], flags=re.S)
+        dias = int(celdas[4])
+        real = a_float(celdas[7]) * dias                       # kWh/día medio de noviembre × días con datos
+        diseno = DISENO[nombre] * dias / 30                    # diseño mensual (30 días) ajustado a los días con datos
+        casas_c.append(dict(nombre=nombre, celda=celdas[0], conj=celdas[1], marca=celdas[2], kwp=a_float(celdas[3]),
+                            dias=dias, kwhdia=celdas[7], real=real, dis=diseno, dev=real / diseno - 1))
+assert len(casas_c) == 53 and {c["nombre"] for c in casas_c} == set(DISENO)
+
+R = sum(c["real"] for c in casas_c)
+D = sum(c["dis"] for c in casas_c)
+SUP = sum(c["dev"] > 0 for c in casas_c)
+SUP30 = sum(c["dev"] > 0.30 for c in casas_c)
+assert (round(R), round(D), round((R / D - 1) * 100, 1), SUP, SUP30) == (36908, 31556, 17.0, 37, 17), (R, D, SUP, SUP30)
+
+# lámina 16: la comparación pasa a las 53 casas con la línea base de Casas V5 (la 63 BAQ ya tiene diseño)
+p = pants[15]
+p = una(p, "Frente al diseño (cierre ya entregado)", "Frente al diseño (Casas V5)", nombre="lám. 16: título tarjeta")
+p = una(p, "Las 52 casas con línea base (Casas V4) consumieron <b>36.648 kWh</b> frente a <b>31.355 kWh</b> de diseño (<b>+16,9 %</b>); "
+           "36 casas superan el diseño y 17 por más de +30 %.",
+        f"Las 53 casas con línea base (Casas V5) consumieron <b>{num(R)} kWh</b> frente a <b>{num(D)} kWh</b> de diseño "
+        f"(<b>{con_signo((R / D - 1) * 100, 1)} %</b>); {SUP} casas superan el diseño y {SUP30} por más de +30 %. Detalle en el anexo C.",
+        nombre="lám. 16: texto tarjeta")
+p = una(p, "Cifras frente al diseño: del cierre ya entregado, no recalculadas.",
+        "Cifras frente al diseño: Casas V5, con el diseño mensual ajustado a los días con datos de cada casa (anexo C).",
+        nombre="lám. 16: pie")
+pants[15] = p
+pants[16] = una(pants[16], "Las cifras frente al diseño (Casas V4) vienen del cierre ya entregado y no se recalcularon.",
+                "El consumo de diseño es el de Casas V5 («Consumo Mensual Diseño»), ajustado a los días con datos de cada casa; "
+                "el consumo real es el promedio diario de noviembre por esos días (anexo C).", nombre="anexo A: límites")
+
+# anexo C: una fila por casa, de mayor a menor desviación; 18 + 18 + 17 filas como el anexo B
+plantilla = pants[17]
+assert 'data-d="0">Anexo B</div>' in plantilla and "(1 de 3)</h1>" in plantilla
+t_ini = plantilla.index("<table")
+t_fin = plantilla.index("</table>") + len("</table>")
+ORDEN = sorted(casas_c, key=lambda c: -c["dev"])
+ENCAB = ('<tr><th class="l">Casa</th><th class="l">Conjunto</th><th class="l">Marca</th><th>kWp</th><th>Días</th><th>kWh/día</th>'
+         "<th>Consumo kWh</th><th>Diseño kWh</th><th>Desviación kWh</th><th>Desviación %</th></tr>")
+mayor = ORDEN[0]
+ASIDE_C = (f"Desviación = consumo medido ÷ consumo de diseño − 1. El diseño mensual de Casas V5 (columna «Consumo Mensual Diseño», meses de 30 días) "
+           f"se ajusta a los días con datos de cada casa (24 días en la Casa 124, 12 en la 230, 18 en la 63 BAQ); el consumo medido es el promedio diario "
+           f"de noviembre por esos días. Total de las 53 casas: {num(R)} kWh medidos frente a {num(D)} kWh de diseño "
+           f"({con_signo((R / D - 1) * 100, 1)} %); {SUP} casas superan el diseño y {SUP30} por más de +30 %. "
+           f"La mayor desviación es la {mayor['nombre']} ({con_signo(mayor['dev'] * 100)} %): su carga continua la confirma el contador del inversor. "
+           "Las casas con maleta tienen posible ausencia, lo que baja su consumo.")
+nuevas_c = []
+inicio = 0
+for n, cuantas in enumerate((18, 18, 17), start=1):
+    trozo = ORDEN[inicio:inicio + cuantas]
+    inicio += cuantas
+    filas_html = ""
+    for j, c in enumerate(trozo):
+        sombra = ' style="background:var(--warnbg)"' if c["dev"] > 0.30 else ""
+        filas_html += (f'<tr style="--i:{j}"><td>{c["celda"]}</td><td class="l">{c["conj"]}</td><td class="l">{c["marca"]}</td>'
+                       f'<td>{num(c["kwp"], 2)}</td><td>{c["dias"]}</td><td>{c["kwhdia"]}</td><td>{num(c["real"])}</td><td>{num(c["dis"])}</td>'
+                       f'<td>{con_signo(c["real"] - c["dis"])}</td><td{sombra}>{con_signo(c["dev"] * 100, 1)}</td></tr>')
+    if n == 3:
+        filas_html += (f'<tr class="tot" style="--i:{len(trozo)}"><td class="l">Portafolio</td><td class="l">53 casas</td><td class="l"></td>'
+                       f'<td>{KWP_TOTAL}</td><td></td><td></td><td>{num(R)}</td><td>{num(D)}</td>'
+                       f'<td>{con_signo(R - D)}</td><td>{con_signo((R / D - 1) * 100, 1)}</td></tr>')
+    t = plantilla[:t_ini] + '<table class="t b an" style="--st:26ms">' + ENCAB + filas_html + "</table>" + plantilla[t_fin:]
+    t = una(t, 'data-d="0">Anexo B</div>', 'data-d="0">Anexo C</div>', nombre="anexo C: etiqueta")
+    t = una(t, 'Indicadores de noviembre <span class="res ">por casa<svg', 'Consumo de noviembre <span class="res ">frente al diseño<svg',
+            nombre="anexo C: título")
+    t = una(t, "(1 de 3)</h1>", f"({n} de 3)</h1>", nombre="anexo C: n de 3")
+    t = re_una(t, r'<span class="src">.*?</span>',
+               '<span class="src">Sombreado: más de +30 % sobre el diseño. Maleta: posible ausencia. Consumo = kWh/día medio de noviembre × días con datos; '
+               "diseño = Casas V5, mensual × días con datos ÷ 30. Casas ordenadas por desviación, de mayor a menor.</span>", nombre="anexo C: pie")
+    t = re_una(t, r"<b>\d+</b>/24</span>", "<b>@@NUM@@</b>/@@TOT@@</span>", nombre="anexo C: numeración")
+    t = re_una(t, r"<aside hidden>.*?</aside>", f"<aside hidden>{ASIDE_C}</aside>", nombre="anexo C: notas")
+    nuevas_c.append(t)
+assert len(nuevas_c) == 3 and inicio == 53
+
+# ----------------------------------------------------------------------------------------------
+# 9. Numeración de pie de página: N/24 -> N'/23 (20 láminas + 3 del anexo C al final)
+# ----------------------------------------------------------------------------------------------
+TOTAL = len(pants) + len(nuevas_c)
+assert TOTAL == 23, TOTAL
 salida = cabeza + "".join(pants)
 viejos = re.findall(r"<b>(\d+)</b>/24", salida)
 assert len(viejos) == 19, len(viejos)     # 19 láminas con pie (la portada no lo lleva)
@@ -479,11 +584,18 @@ assert len(viejos) == 19, len(viejos)     # 19 láminas con pie (la portada no l
 
 def nuevo_n(m):
     n = int(m.group(1))
-    return f"<b>{n if n <= 16 else n - 4}</b>/20"
+    return f"<b>{n if n <= 16 else n - 4}</b>/{TOTAL}"
 
 
 salida = re.sub(r"<b>(\d+)</b>/24", nuevo_n, salida)
 assert "/24" not in re.sub(r"base64,[A-Za-z0-9+/=]+", "", salida)
+
+# el anexo C va al final, tras la última lámina (lo que sigue en el documento son controles y script)
+ini_u = salida.rindex('<div class="pant"')
+fin_u = salida.index("</aside></div>", ini_u) + len("</aside></div>")
+nuevas = "".join(t.replace("@@NUM@@", str(len(pants) + i)).replace("@@TOT@@", str(TOTAL)) for i, t in enumerate(nuevas_c, start=1))
+salida = salida[:fin_u] + nuevas + salida[fin_u:]
+assert "@@" not in salida
 
 open(SALIDA, "w", encoding="utf8").write(salida)
 print("OK ->", SALIDA, f"({len(salida):,} caracteres)")
