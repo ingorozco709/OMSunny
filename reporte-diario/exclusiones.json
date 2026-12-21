@@ -13,6 +13,11 @@
       "casa": "Casa 104",
       "fecha": "2026-11-05",
       "nota": "El usuario confirmó que los paneles están conectados; su generación baja se explica por el consumo muy bajo de la casa y la batería llena (producción limitada), no por una desconexión"
+    },
+    {
+      "casa": "Casa 93p",
+      "fecha": "2026-12-21",
+      "nota": "El usuario pidió registrar sus paneles como conectados; su generación baja desde el 8-dic se explica porque el cliente se fue de vacaciones (consumo muy bajo y batería llena: producción limitada), no por una desconexión"
     }
   ],
   "eventos_fuera": [
