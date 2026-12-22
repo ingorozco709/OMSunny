@@ -53,6 +53,7 @@ svg rect.hit,svg rect.hitb{fill:transparent} svg g.hg:hover rect.hitb{fill:var(-
 .legend i.dotl.hueco{background:var(--surface);border:2px solid var(--ink2);box-sizing:border-box} .legend i.lg.marca{width:3px;height:12px;background:var(--ink)}
 svg rect.hm.g{fill:var(--good)} svg rect.hm.w{fill:var(--warn)} svg rect.hm.c{fill:var(--crit)} svg rect.hm.n{fill:var(--line2)} svg rect.hm.sd{fill:var(--muted);opacity:.5}
 svg text.hmt{font-family:var(--f-m);font-size:10px;font-weight:600;fill:#fff;pointer-events:none} svg text.hmt.w{fill:#2a1d00} svg text.hmt.n{fill:var(--muted)} svg text.hmt.sd{fill:var(--ink)}
+.causa-f{margin-top:12px;padding:8px 12px;border-left:3px solid var(--crit);background:var(--crit-bg);border-radius:0 4px 4px 0;font-size:13.5px;color:var(--ink2);min-width:0;overflow-wrap:anywhere} .causa-f .causa-t{font-weight:600;color:var(--crit-ink);margin-bottom:4px} .causa-f div+div{margin-top:3px} .causa-f b{color:var(--ink)} .causa-f .note{margin-top:6px}
 svg circle.yd.t{fill:var(--accent);opacity:.55}
 .legend i.lg.vacia{background:var(--line2);border:1px solid var(--line)} .legend i.lg.a{background:var(--accent)} .legend i.dotl.t{background:var(--accent);opacity:.55}
 .soc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 22px}
@@ -1136,6 +1137,40 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
             CWc, CHc, LX, TY = 62, 19, 92, 54
             shm = []
             _fecha_ev = lambda e_: (lambda f_: (f_.year, f_.month, f_.day))(fecha_bog(e_["ini"]))
+            # causa de la falla del respaldo en las celdas rojas (< 90 %), a pedido del usuario (22-dic): «coloca una nota indicando la causa de la falla del respaldo,
+            # ejemplo "Batería agotada, SOC x%"». Va en el tooltip de la celda y en una nota bajo el mapa, agrupada por causa.
+            fallas_hm = []
+            def _causa_falla(R_, c_):
+                """(clave, SOC al inicio del corte, si es un dato viejo, SOC al caer la casa a mitad del corte) de un corte con respaldo por debajo de 90 %.
+                «agotada»: SOC al inicio de RESERVA % o menos (la misma reserva de «Baterías en reserva»). «agota»: la batería tenía carga al inicio, pero la casa cayó a mitad del corte
+                con la batería ya en la reserva. «sobre»: la batería estaba por encima de la reserva y no se agotó (toca revisar el inversor). «sin_soc»: no hay ningún dato de SOC."""
+                soc_i_, viejo_ = c_.get("soc0"), bool(c_.get("soc0_viejo"))
+                if soc_i_ is None:            # el mismo SOC de la línea de tiempo: si falta, el último dato registrado antes del corte
+                    prev_ = [(t_, v_) for t_, v_ in (R_.get("soc") or []) if v_ is not None and t_ <= c_["a"]]
+                    if prev_:
+                        soc_i_, viejo_ = prev_[-1][1], True
+                    elif R_.get("soc_ult"):
+                        soc_i_, viejo_ = R_["soc_ult"][1], True
+                if soc_i_ is None:
+                    return "sin_soc", None, False, None
+                if soc_i_ <= RESERVA:
+                    return "agotada", soc_i_, viejo_, None
+                durante_ = [h_ for h_ in (c_.get("hu") or []) if h_["tipo"] == "durante"]
+                if durante_:
+                    h0_ = min(durante_, key=lambda h_: h_["a"])
+                    sc_ = [v_ for t_, v_ in (R_.get("soc") or []) if v_ is not None and t_ <= h0_["a"] + 300000]
+                    if sc_ and sc_[-1] <= RESERVA:
+                        return "agota", soc_i_, viejo_, sc_[-1]
+                return "sobre", soc_i_, viejo_, None
+            def _txt_causa(k_, soc_i_, viejo_, soc_c_):
+                ast_ = "*" if viejo_ else ""
+                if k_ == "agotada":
+                    return f"batería agotada, SOC {soc_i_:.0f} %{ast_}"
+                if k_ == "agota":
+                    return f"batería agotada durante el corte, SOC {soc_i_:.0f} %{ast_} → {soc_c_:.0f} %"
+                if k_ == "sobre":
+                    return f"batería sobre la reserva, SOC {soc_i_:.0f} %{ast_}: revisar inversor"
+                return "sin dato de SOC: revisar inversor"
             for j, e in enumerate(evs):
                 x = LX + j * CWc
                 f_ev = fecha_bog(e["ini"])
@@ -1159,8 +1194,31 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
                         niv = "sd"                 # corte abierto de un inversor que dejó de reportar: sin dato del respaldo (no es «la casa no tuvo ese corte»)
                     vio_ = sum(c.get("perc") or 0 for c in mis)
                     tip = f'{R["sys"]["casa"]} · {_nc(e["ciudad"])} {hbd(e["ini"])} · respaldo {dec(v, 1) + " %" if v is not None else "sin dato"} · la casa vio {fmt(vio_) if vio_ else ("sin dato" if niv == "sd" else "0 s")}'
+                    if niv == "c":        # celda roja (respaldo < 90 %): causa de la falla, tomada del corte con el menor respaldo del evento
+                        c_f = min((c for c in mis if c.get("cob") is not None), key=lambda c: c["cob"])
+                        clave_f, soc_f, viejo_f, soc_cf = _causa_falla(R, c_f)
+                        fallas_hm.append((R, clave_f, soc_f, viejo_f, soc_cf))
+                        tip += " · causa: " + _txt_causa(clave_f, soc_f, viejo_f, soc_cf)
                     shm.append(f'<g><title>{esc(tip)}</title><rect class="hm {niv}" x="{x + 1}" y="{yy + 1}" width="{CWc - 2}" height="{CHc - 2}" rx="2"/><text class="hmt {niv}" x="{x + CWc / 2:.1f}" y="{yy + 14}" text-anchor="middle">{(dec(v, 1) if 97 <= v < 100 else dec(v, 0)) if v is not None else "—"}</text></g>')
-            grafico_hm = f'<div class="scroll"><svg viewBox="0 0 {LX + len(evs) * CWc + 8} {TY + len(casas_hm) * CHc + 6}" role="img" aria-label="Porcentaje de respaldo de cada casa en cada evento de red" style="width:{LX + len(evs) * CWc + 8}px;min-width:0;max-width:none">{"".join(shm)}</svg></div><div class="legend"><span><i class="lg g"></i>✓ 99 % o más</span><span><i class="lg w"></i>▲ 90 a 99 %</span><span><i class="lg c"></i>✕ menos de 90 %</span><span><i class="lg vacia"></i>la casa no tuvo ese corte</span>' + ('<span><i class="lg n"></i>— sin dato del respaldo (el inversor dejó de reportar)</span>' if any(c_.get("sin_dato") for R_ in casas_hm for c_ in R_["cortes"]) else '') + '<span>cada celda es el % de respaldo del corte; incluye todos los eventos de red de la ventana</span></div>'
+            nota_causa_hm = ""
+            if fallas_hm:        # nota bajo el mapa: una línea por causa, con las casas de las celdas rojas y su SOC al inicio del corte
+                lin_hm, viejo_hm = [], False
+                for k_hm, rotulo_hm in (("agotada", "Batería agotada"), ("agota", "Batería agotada durante el corte"), ("sobre", "Batería sobre la reserva, revisar inversor"), ("sin_soc", "Sin dato de SOC, revisar inversor")):
+                    por_casa_hm = {}        # casa → SOC de sus celdas rojas con esta causa (sin repetir, en el orden del mapa)
+                    for R_hm, kk_hm, soc_i_hm, viejo_f_hm, soc_c_hm in fallas_hm:
+                        if kk_hm != k_hm:
+                            continue
+                        viejo_hm = viejo_hm or bool(viejo_f_hm)
+                        socs_hm = por_casa_hm.setdefault(R_hm["sys"]["casa"], [])
+                        if kk_hm != "sin_soc":
+                            parte_hm = f"{soc_i_hm:.0f} %{'*' if viejo_f_hm else ''}" + (f" → {soc_c_hm:.0f} %" if kk_hm == "agota" else "")
+                            if parte_hm not in socs_hm:
+                                socs_hm.append(parte_hm)
+                    if por_casa_hm:
+                        lin_hm.append(f'<div><b>{rotulo_hm}:</b> ' + ", ".join(esc(cs_hm).replace(" ", "&nbsp;") + (f' (SOC {", ".join(ps_hm[:-1]) + " y " + ps_hm[-1] if len(ps_hm) > 1 else ps_hm[0]})' if ps_hm else "") for cs_hm, ps_hm in por_casa_hm.items()) + '.</div>')
+                nota_causa_hm = ('<div class="causa-f"><div class="causa-t">Causa de la falla del respaldo (celdas rojas)</div>' + "".join(lin_hm)
+                                 + f'<div class="note">SOC al inicio del corte; batería agotada = SOC de {RESERVA:.0f} % o menos (la reserva).{" * = último dato registrado antes del corte." if viejo_hm else ""}</div></div>')
+            grafico_hm = f'<div class="scroll"><svg viewBox="0 0 {LX + len(evs) * CWc + 8} {TY + len(casas_hm) * CHc + 6}" role="img" aria-label="Porcentaje de respaldo de cada casa en cada evento de red" style="width:{LX + len(evs) * CWc + 8}px;min-width:0;max-width:none">{"".join(shm)}</svg></div><div class="legend"><span><i class="lg g"></i>✓ 99 % o más</span><span><i class="lg w"></i>▲ 90 a 99 %</span><span><i class="lg c"></i>✕ menos de 90 %</span><span><i class="lg vacia"></i>la casa no tuvo ese corte</span>' + ('<span><i class="lg n"></i>— sin dato del respaldo (el inversor dejó de reportar)</span>' if any(c_.get("sin_dato") for R_ in casas_hm for c_ in R_["cortes"]) else '') + '<span>cada celda es el % de respaldo del corte; incluye todos los eventos de red de la ventana</span></div>' + nota_causa_hm
         # ---- hora en que la batería llegó a 99 % (producción limitada)
         d_ult = dias[-1][0]
         _ll_info = {}

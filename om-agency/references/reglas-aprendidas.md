@@ -1525,3 +1525,27 @@ Reportes Operativos Periódicos.
 **Efecto (ventana del 10-dic 07:00):** la meta de generación de diciembre pasó de 928 a 980 kWh con las Casas 6 y 300 y a 1050 con las cinco; la generación (885 kWh) es el 84 % de la meta, no el 90 % de la versión anterior. Con las cinco casas el reporte cuenta 58 sistemas.
 
 **Dónde está:** `reporte-diario/potencia_instalada.json`; README.
+
+## 2026-12-22 — Mapa de calor del respaldo: nota con la causa de cada celda roja (a pedido del usuario)
+
+**Aplica a:** Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Monitor de Salud de Flota.
+
+**Instrucción del usuario (22-dic):** «En esta grafica coloca una nota indicando la causa de la falla del respaldo, ejemplo "Bateria Agotada, SOC x%"», con una captura del mapa «Respaldo de cada casa en los eventos de red» del reporte del 22-dic.
+
+**Qué la originó:** el mapa del 22-dic mostraba tres casas con respaldo de 0 % (Casas 24, 101 y 124) sin decir por qué; las tres tenían la batería en 14–15 % al inicio del corte.
+
+**Regla:** cada celda roja del mapa (respaldo de menos de 90 %) lleva su causa, tomada del corte de la casa con el menor respaldo en ese evento:
+- «Batería agotada, SOC x %»: el SOC al inicio del corte era de 20 % o menos (`RESERVA`, la misma reserva de «Baterías en reserva»).
+- «Batería agotada durante el corte, SOC x % → y %»: la batería tenía carga al inicio, pero la casa cayó a mitad del corte (hueco «durante») con la batería ya en la reserva.
+- «Batería sobre la reserva, SOC x %: revisar inversor»: la batería no se agotó.
+- «Sin dato de SOC: revisar inversor».
+
+Si falta el SOC al inicio del corte se usa el último dato registrado antes del corte (se marca con *).
+
+**Cómo se aplicó:** `reporte-diario/reporte_html.py`, bloque del mapa de calor: `_causa_falla` y `_txt_causa`. La causa va en el tooltip de cada celda roja y en la nota «Causa de la falla del respaldo (celdas rojas)» bajo el mapa (CSS `.causa-f`), agrupada por causa, con las casas y su SOC. El mapa, su título, la leyenda y el pie no cambian, ni tampoco ningún cálculo ni el resumen JSON.
+
+**Efecto:** ventana del 22-dic 07:00: «Batería agotada: Casa 24 (SOC 15 %), Casa 101 (SOC 14 %), Casa 124 (SOC 15 %)». Ventana del 4-dic: 14 celdas rojas, todas por batería agotada (SOC de 11 a 20 %). Ventana del 1-dic: tres casas con la batería agotada (SOC de 15 a 19 %) y dos (Casas 18PR y 300) con la batería sobre la reserva (SOC de 34 a 40 %). Comprobado con las corridas del 1 al 21-dic (sin errores) y con el código anterior y el nuevo del 22-dic, uno tras otro: el HTML es idéntico fuera de la nota, los tooltips de las celdas rojas y el CSS agregado, y el resumen JSON es idéntico.
+
+**Pendiente (decisión del usuario):** la nota llama «agotada» al SOC de 20 % o menos (la reserva), mientras la «causa» del veredicto de «Caída durante el respaldo» sigue usando 12 % o menos (`SOC_AGOTADA`; ya estaba anotado como pendiente en la entrada del 2026-12-04). Una caída con la batería entre 13 y 20 % sale «batería agotada» en el mapa y «revisar inversor» en «Por sistema». No se unificaron.
+
+**Dónde está:** `reporte-diario/reporte_html.py` (mapa de calor); README, «Vista rápida».
