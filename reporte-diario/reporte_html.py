@@ -535,6 +535,28 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
             t, v = R["soc_ult"]
             return f"{R['sys']['casa']} ({v:.0f} %" + (f", {hb(t)}" if W1 - t > 30 * 60000 else "") + ")"
         P.append(("warn", "Baterías en reserva", f"Con batería en reserva al corte del reporte, {hb(W1)} (SOC de {RESERVA:.0f} % o menos): " + ", ".join(_res(R) for R in en_reserva) + "."))
+    # carga de la batería desde la red (instrucción del usuario, 23-dic: «si identificas que algún sistema ha cargado las baterías de la red, genérame la alerta»)
+    carga = sorted(((R, e) for R in TODOS for e in R.get("carga_red", [])), key=lambda x: (-x[1]["kwh"], x[1]["ini"]))
+    carga_sin_evaluar = [R for R in TODOS if R.get("carga_red_info", {}).get("estado") != "ok"]
+    def _soc_carga(e):
+        return f"SOC {e['soc0']:.0f} → {e['soc1']:.0f} %" if (e["soc0"] is not None and e["soc1"] is not None) else ""
+    def _per_carga(e):
+        if e["ab_ini"] and e["ab_fin"]:
+            return "durante toda la ventana"
+        if e["ab_fin"]:
+            return f"desde el {hbd(e['ini'])}, sigue al corte del reporte"
+        if e["ab_ini"]:
+            return f"hasta el {hbd(e['fin'])}, venía cargando desde antes de la ventana"
+        return f"{hbd(e['ini'])} a {hb(e['fin']) if fecha_bog(e['ini']).date() == fecha_bog(e['fin']).date() else hbd(e['fin'])}"
+    carga_nombres = lambda L: ", ".join(R["sys"]["casa"] for R in L[:8]) + ("…" if len(L) > 8 else "")
+    if carga:
+        _n_sis, _n_ep, _kwh_c = len({id(R) for R, _ in carga}), len(carga), sum(e["kwh"] for _, e in carga)
+        _tot_c = f"{dec(_kwh_c, 1)} kWh de la red en total" + (f", {_n_ep} episodios" if _n_ep != _n_sis else "")
+        _det_c = "; ".join(f"{R['sys']['casa']} ({dec(e['kwh'], 1)} kWh, {_per_carga(e)}" + (", " + _soc_carga(e) if _soc_carga(e) else "") + (", " + "; ".join(e["obs"]) if e["obs"] else "") + ")" for R, e in carga[:6]) + (f"; y {_n_ep - 6} más" if _n_ep > 6 else "")
+        txt_carga = f"{_pl(_n_sis, 'sistema cargó', 'sistemas cargaron')} la batería con energía de la red ({_tot_c}): {_det_c}." + (f" No se pudo evaluar {_pl(len(carga_sin_evaluar), 'sistema', 'sistemas')} por falta de datos ({carga_nombres(carga_sin_evaluar)})." if carga_sin_evaluar else "")
+        P.append(("warn", "Carga de batería desde la red", txt_carga))
+    else:
+        P.append(("ok", "Carga de batería desde la red", "Ningún sistema cargó la batería desde la red en la ventana." + (f" No se pudo evaluar {_pl(len(carga_sin_evaluar), 'sistema', 'sistemas')} por falta de datos del inversor o de los medidores ({carga_nombres(carga_sin_evaluar)})." if carga_sin_evaluar else "")))
     # inversores
     fallas = [(R, t, v) for R in TODOS for t, v in R["est"] if v in ("fault", "alarm")]
     cods = [(R, t, v) for R in TODOS for t, v in R["codigos"]]
@@ -700,6 +722,23 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
                         + '</div></details></section>')
     # puntos
     li = "".join(f'<li>{_pill(PILL[n], t)}<span>{esc(x)}</span></li>' for n, t, x in P)
+
+    # alerta de carga de la batería desde la red: aparece solo si algún sistema la tuvo; va visible, debajo del encabezado
+    sec_carga = ""
+    if carga:
+        _filas_c = []
+        for R, e in sorted(carga, key=lambda x: (ordenar_ciudad(x[0]["sys"]["ciudad"]), num_casa(x[0]["sys"]["casa"]), x[1]["ini"])):
+            _o = list(e["obs"]) + (["sigue cargando al corte del reporte"] if e["ab_fin"] else []) + (["venía cargando desde antes de la ventana"] if e["ab_ini"] else [])
+            _soc = f'{e["soc0"]:.0f} → {e["soc1"]:.0f} %' if (e["soc0"] is not None and e["soc1"] is not None) else "—"
+            _filas_c.append(f'<tr><td>{esc(R["sys"]["casa"])}<br><small>{esc(_nc(R["sys"]["ciudad"]))}</small></td><td class="n">{hbd(e["ini"])}</td><td class="n">{"al corte" if e["ab_fin"] else hbd(e["fin"])}</td>'
+                            f'<td class="n">{fmt(e["dur"] * 60)}</td><td class="n">{dec(e["kwh"], 1)} kWh</td><td class="n">{dec(e["p"] / 1000, 1)} kW</td><td class="n">{_soc}</td><td>{esc("; ".join(_o)) if _o else "—"}</td></tr>')
+        _head_c = '<th>Sistema</th><th>Inicio</th><th>Fin</th><th class="n">Duración</th><th class="n">Energía<br>de la red</th><th class="n">Potencia<br>media</th><th class="n">SOC<br>inicio → fin</th><th>Observación</th>'
+        sec_carga = (f'<section><div class="callout" role="alert"><div>{_pill("warn", "Alerta")} <strong>Carga de batería desde la red</strong></div>'
+                     f'<p style="margin:0">{esc(txt_carga)}</p>'
+                     + tabla(_head_c, _filas_c, 820) +
+                     f'<p class="note">Criterio: batería cargándose con {CARGA_RED_W} W o más mientras la casa importa de la red {CARGA_RED_W} W o más por encima de lo que consume, durante {CARGA_RED_MIN} min o más. '
+                     f'La energía de la red es la menor de las dos potencias, minuto a minuto, y no incluye la carga con energía solar. No se distingue la causa (programada, protección por SOC bajo u otra). Detalle en «Límites del análisis».</p>'
+                     '</div></section>')
 
     # eventos de red
     rows = []
@@ -1454,6 +1493,8 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
   <div class="meta"><span>{esc(h_ini)} a {esc(h_fin)} (UTC−5)</span><span>{horas:.0f} h de operación</span><span>Fuente: telemetría cruda de Metrum</span></div>
 </header>
 
+{sec_carga}
+
 {bloque_medidores}
 
 {sec_vis}
@@ -1504,6 +1545,7 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
     <p>Los relojes de los medidores difieren hasta unos 40 s entre sí. Cada hueco cuenta en un solo corte: el que empieza hasta 75 s de su inicio, si no el que lo contiene, si no el último que terminó hasta 10 min antes.</p>
     <p>Los inversores se muestrean cada minuto o cada 15 min, según el sistema. El SOC de inicio y fin de cada corte es el de la muestra más cercana y la reserva se toma como {RESERVA:.0f} % para todos.</p>
     <p>{_nota_ventana}</p>
+    <p>Carga de la batería desde la red: un minuto cuenta cuando la batería se carga con {CARGA_RED_W} W o más y la casa importa de la red {CARGA_RED_W} W o más por encima de lo que consume (potencia de importación del medidor de red menos la del medidor solar, que mide el consumo del lado respaldado). La energía de la red es la menor de las dos potencias, minuto a minuto. Los tramos separados por hasta {CARGA_RED_HUECO} min son un solo episodio, y solo entra al reporte el que dura {CARGA_RED_MIN} min o más, toma {dec(CARGA_RED_KWH, 1)} kWh o más de la red y saca de ella al menos la mitad de lo que carga la batería. El signo de la potencia de la batería cambia según la marca del inversor (en Deye la carga es negativa; en Livoltek y Huawei, positiva) y se toma del propio dato de cada casa. No se distingue si la carga fue programada, de protección por SOC bajo o por otra causa.</p>
     <p>Cada sistema es una casa (medidor de red, medidor solar, inversor y gateway). Si una casa tiene dos inversores se usa el que reportó más recientemente.</p>
     <p>{_nota_cierres} La generación de todos los sistemas se calcula con el balance de medidores.{lim_bat}</p>
   </div>
@@ -1742,7 +1784,10 @@ def generar(RS, W0, W1, ini, fin, es_lunes, dias, args, t_cons, RB=()):
     with open(args.salida, "w", encoding="utf8") as f:
         f.write(pagina)
     resumen = dict(titulo=titulo, ventana=[h_ini, h_fin], es_lunes=es_lunes, sistemas=n_sys, excluidos=[f"{c} · {k}: {m}" for c, k, m in EXCLUIDOS], eventos_descartados=[f"{c} · {k}: {tp} del {hbd(a)} ({m})" for c, k, tp, a, m in EVENTOS_DESCARTADOS], solo_baterias=[R["sys"]["casa"] for R in RB], con_cortes=len(con_cortes), cortes=total_cortes, eventos=len(EV), en_curso=[R["sys"]["casa"] for R in en_curso], en_curso_sin_reporte=[R["sys"]["casa"] for R in en_curso if R.get("sin_reporte")], cortes_sin_dato_respaldo=sum(1 for R in RS for c in R["cortes"] if c.get("sin_dato")),
-                   pv_kwh=round(pv_total), meta_gen_kwh=round(pv_pat) if pv_pat else None, yield_anual=round(yield_flota) if yield_flota else None, cobertura_pct=round(cob_flota, 1) if cob_flota is not None else None, exp_kwh=round(exp_tot), imp_kwh=round(imp_tot), puntos=[f"{t}: {x}" for n, t, x in P])
+                   pv_kwh=round(pv_total), meta_gen_kwh=round(pv_pat) if pv_pat else None, yield_anual=round(yield_flota) if yield_flota else None, cobertura_pct=round(cob_flota, 1) if cob_flota is not None else None, exp_kwh=round(exp_tot), imp_kwh=round(imp_tot), carga_red=[dict(casa=R["sys"]["casa"], ciudad=R["sys"]["ciudad"], inicio=fecha_bog(e["ini"]).strftime("%Y-%m-%d %H:%M"), fin=fecha_bog(e["fin"]).strftime("%Y-%m-%d %H:%M"), minutos=e["dur"], kwh_red=round(e["kwh"], 1), kwh_bateria=round(e["kwh_bat"], 1), potencia_media_w=round(e["p"]), soc_inicio=e["soc0"], soc_fin=e["soc1"], sigue_al_corte=e["ab_fin"], venia_de_antes=e["ab_ini"], observacion="; ".join(e["obs"]))
+                              for R, e in sorted(carga, key=lambda x: (ordenar_ciudad(x[0]["sys"]["ciudad"]), num_casa(x[0]["sys"]["casa"]), x[1]["ini"]))],
+                   carga_red_sin_evaluar=[R["sys"]["casa"] for R in carga_sin_evaluar],
+                   puntos=[f"{t}: {x}" for n, t, x in P])
     with open(args.json, "w", encoding="utf8") as f:
         json.dump(resumen, f, ensure_ascii=False, indent=1)
     print(f"escrito {args.salida} ({len(pagina)} caracteres) y {args.json}")

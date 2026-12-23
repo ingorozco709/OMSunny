@@ -535,6 +535,147 @@ def repartir_huecos(huecos, cortes, W1):
             tramo(cur, cur["a"], fin_t, "durante", True)
     return por_corte, fuera
 
+# ------------------------------------------------------------------ carga de la batería desde la red
+# Instrucción del usuario (23-dic): «si identificas que algún sistema ha cargado las baterías de la red, genérame la alerta».
+# Metrum no trae una variable de «energía cargada desde la red»: se deduce del balance de potencias de cada minuto (ver `carga_desde_red`).
+CARGA_RED_W = 300          # W: un minuto cuenta como «carga desde la red» si la batería se carga con esta potencia o más Y la casa importa de la red al menos esto por encima de lo que consume
+CARGA_RED_MIN = 10         # min: duración mínima de un episodio (los tramos más cortos son carga mixta FV/red al pasar una nube o un escalón de carga: la energía tomada de la red es casi nula)
+CARGA_RED_KWH = 0.3        # kWh: energía mínima tomada de la red en un episodio
+CARGA_RED_FRAC = 0.5       # fracción mínima de la energía con que se cargó la batería que viene de la red (el resto puede venir del FV)
+CARGA_RED_CONT = 0.6       # fracción mínima de los minutos del episodio que cumple la condición (continuidad)
+CARGA_RED_HUECO = 5        # min: tramos separados por hasta esta cantidad de minutos sin cumplir la condición son un solo episodio
+CARGA_RED_CAIDA_SOC = 10   # puntos de SOC: caída del SOC en los 15 min previos al episodio que se anota en la observación («el SOC cayó de x % a y % justo antes»); en los Deye de Turbaco la batería se queda en 20 % y el SOC cae a 1–4 % en 1–2 min
+
+def _por_minuto(L):
+    """{minuto: promedio} de una serie [(ts, valor)] (solo valores numéricos)."""
+    acc = {}
+    for t, v in L:
+        if isinstance(v, float) and v == v:
+            a = acc.setdefault(t // 60000, [0.0, 0]); a[0] += v; a[1] += 1
+    return {m: a[0] / a[1] for m, a in acc.items()}
+
+def _cerca(d, m):
+    """Valor del minuto m en `d` o, si falta, el del minuto anterior o el siguiente (los relojes de los equipos difieren unos segundos)."""
+    for k in (m, m - 1, m + 1):
+        if k in d:
+            return d[k]
+    return None
+
+def _soc_en(soc, m, radio=3):
+    """SOC del minuto m o, si falta, el del minuto más cercano dentro de `radio` minutos."""
+    for k in range(radio + 1):
+        for mm in (m - k, m + k):
+            if mm in soc:
+                return soc[mm]
+    return None
+
+def _mejor_por_minuto(lst, D, clave):
+    """Serie por minuto de `clave` del dispositivo de la lista que tiene más datos (una casa puede tener más de un medidor o inversor)."""
+    mejor = {}
+    for r in lst:
+        d = _por_minuto(S(D.get(r["id"], {}), clave))
+        if len(d) > len(mejor):
+            mejor = d
+    return mejor
+
+def signo_carga_bateria(s, bp, soc):
+    """Signo que tiene BattPower cuando la batería se carga: +1 (positivo = carga: Livoltek, Huawei) o −1 (negativo = carga: Deye). Devuelve (signo, origen) o (None, None).
+    La convención cambia con la marca del inversor, así que manda el dato: en tramos de 30 min se compara el cambio del SOC con la potencia media de batería, y si coinciden en el 85 % o más
+    de los tramos con movimiento (mínimo 4) ese es el signo. Si la batería no se movió lo bastante (SOC quieto), se usa la marca del inversor y, si no la hay, su modelo."""
+    a = b = 0
+    if bp and soc:
+        for k in range(min(bp) // 30, max(bp) // 30 + 1):
+            m0 = k * 30
+            ps = [bp[m] for m in range(m0, m0 + 30) if m in bp]
+            ss = [(m, soc[m]) for m in range(m0, m0 + 30) if m in soc]
+            if len(ps) < 20 or len(ss) < 2 or ss[-1][0] - ss[0][0] < 20:
+                continue
+            ds, pm = ss[-1][1] - ss[0][1], sum(ps) / len(ps)
+            if abs(ds) >= 2 and abs(pm) >= 200:
+                if (ds > 0) == (pm > 0):
+                    a += 1
+                else:
+                    b += 1
+    if a + b >= 4:
+        if a >= 0.85 * (a + b):
+            return 1, "datos"
+        if b >= 0.85 * (a + b):
+            return -1, "datos"
+    marca, modelo = (s.get("marca") or "").upper(), (s.get("modelo") or "").upper()
+    if marca == "DEYE" or modelo.startswith("SUN-") or "DEYE" in modelo:
+        return -1, "marca"
+    if marca in ("LIVOLTEK", "HUAWEI") or "HP3" in modelo or "LIVO" in modelo or "SUN2000" in modelo or "HUAWEI" in modelo:
+        return 1, "marca"
+    return None, None
+
+def carga_desde_red(s, D, W0, W1, cortes, huecos=()):
+    """Episodios en que la batería se cargó con energía de la red dentro de la ventana [W0, W1]. Devuelve (episodios, info); info = {estado, signo, origen}, con estado «ok» o el motivo
+    por el que no se pudo evaluar el sistema («sin_bateria»: el inversor no reportó BattPower; «sin_signo»: no se sabe qué signo tiene la carga; «sin_medidores»: falta la potencia de un medidor).
+    Cada minuto:
+      Pc = potencia con que se carga la batería (BattPower con el signo de su marca, W);
+      Pg = lo que la casa importa de la red por encima de lo que consume = potencia de importación (`powerAI`) del medidor de red − `powerAI` del medidor solar (lado respaldado, el consumo de la casa).
+    Con Pc y Pg de CARGA_RED_W o más el minuto es de carga desde la red, y la energía tomada de la red es mín(Pc, Pg) (si parte de la carga viene del FV, Pg queda por debajo de Pc).
+    Solo con Pc no basta: de noche algunos Deye marcan −300 W con el SOC quieto y la red entregando justo el consumo. Los minutos se unen en episodios (huecos de hasta CARGA_RED_HUECO min) y
+    se descartan los que no pasan los mínimos de duración, energía de red, fracción de la carga que viene de la red y continuidad."""
+    inv, bp = None, {}
+    for r in s["inv"]:
+        d = _por_minuto(S(D.get(r["id"], {}), "BattPower"))
+        if len(d) > len(bp):
+            inv, bp = r, d
+    if not bp:
+        return [], dict(estado="sin_bateria", signo=None, origen=None)
+    soc_l = [(t, v) for t, v in S(D.get(inv["id"], {}), "BattSOC") if isinstance(v, float)]
+    soc_l = [(t, v) for i, (t, v) in enumerate(soc_l) if not (v == 0.0 and 0 < i < len(soc_l) - 1 and soc_l[i-1][1] > 10 and soc_l[i+1][1] > 10)]       # el mismo filtro de ceros aislados que `analizar`
+    soc = _por_minuto(soc_l)
+    sg, origen = signo_carga_bateria(s, bp, soc)
+    if sg is None:
+        return [], dict(estado="sin_signo", signo=None, origen=None)
+    pr, ps = _mejor_por_minuto(s["red"], D, "powerAI"), _mejor_por_minuto(s["solar"], D, "powerAI")
+    if not pr or not ps:
+        return [], dict(estado="sin_medidores", signo=sg, origen=origen)
+    a0, a1 = W0 // 60000, W1 // 60000
+    marc = []                  # (minuto, Pc, Pg) de los minutos que cumplen la condición
+    for m in sorted(bp):
+        if m < a0 or m > a1:
+            continue
+        pc = sg * bp[m]
+        if pc < CARGA_RED_W:
+            continue
+        ir, isol = _cerca(pr, m), _cerca(ps, m)
+        if ir is None or isol is None:
+            continue
+        if ir - isol >= CARGA_RED_W:
+            marc.append((m, pc, ir - isol))
+    eps, cur = [], []
+    for x in marc:
+        if cur and x[0] - cur[-1][0] - 1 > CARGA_RED_HUECO:
+            eps.append(cur); cur = []
+        cur.append(x)
+    if cur:
+        eps.append(cur)
+    out = []
+    for e in eps:
+        m0, m1 = e[0][0], e[-1][0]
+        dur = m1 - m0 + 1
+        wh_red = sum(min(c, g) for _, c, g in e) / 60
+        wh_bat = sum(c for _, c, _ in e) / 60
+        if dur < CARGA_RED_MIN or len(e) < CARGA_RED_CONT * dur or wh_red < CARGA_RED_KWH * 1000 or wh_red < CARGA_RED_FRAC * wh_bat:
+            continue
+        s0, s1 = _soc_en(soc, m0), _soc_en(soc, m1)
+        obs = []
+        previo = [soc[k] for k in range(m0 - 15, m0 + 1) if k in soc]
+        if s0 is not None and previo and max(previo) - s0 >= CARGA_RED_CAIDA_SOC:
+            obs.append(f"el SOC cayó de {max(previo):.0f} % a {s0:.0f} % justo antes")
+        tras = [c["b"] for c in cortes if c.get("b") is not None and 0 <= m0 * 60000 - c["b"] <= 15 * 60000]
+        tras_h = [h["b"] for h in huecos if h.get("b") is not None and 0 <= m0 * 60000 - h["b"] <= 15 * 60000]
+        if tras:
+            obs.append(f"empezó tras un corte de red que terminó a las {hb(max(tras))}")
+        elif tras_h:
+            obs.append(f"empezó tras un hueco de tensión en la casa que terminó a las {hb(max(tras_h))}")
+        out.append(dict(ini=m0 * 60000, fin=m1 * 60000, dur=dur, kwh=wh_red / 1000, kwh_bat=wh_bat / 1000, p=sum(c for _, c, _ in e) / len(e), soc0=s0, soc1=s1,
+                        ab_ini=(m0 - a0) <= 1, ab_fin=(a1 - m1) <= 2, obs=obs))
+    return out, dict(estado="ok", signo=sg, origen=origen)
+
 # ------------------------------------------------------------------ análisis por sistema
 def motivo_evento_fuera(s, t, tipo):
     """Motivo (o None) por el que un evento de la casa que empieza en t (ms) se descarta según eventos_fuera de exclusiones.json; deja constancia en EVENTOS_DESCARTADOS."""
@@ -735,6 +876,8 @@ def analizar(s, D, W0, W1, dias):
         c_fin = max(_u)[1] if _u else None
         R["exp_ctr_fin_ts"] = max(_u)[0] if _u else None
     R["exp_ctr_fin"] = c_fin
+    # --- carga de la batería desde la red (alerta, instrucción del usuario del 23-dic)
+    R["carga_red"], R["carga_red_info"] = carga_desde_red(s, D, W0, W1, R["cortes"], huecos)
     return R
 
 # ------------------------------------------------------------------ agregación
@@ -826,7 +969,7 @@ def main():
     # telemetría
     IK = "invrun,invstate,voltGridA,voltGridB,voltGridC,BattSOC,BattPower,energyPD,activityState,event"
     MR = "event,voltageA,activityState,FlagStaProf,energyAE,energyAI,powerAI"
-    MS = "event,activityState,energyAI,voltageA"
+    MS = "event,activityState,energyAI,voltageA,powerAI"      # powerAI: consumo de la casa minuto a minuto (para detectar la carga de la batería desde la red)
     tipo = {dv["id"]["id"]: dv["type"] for dv in devs}
     tareas = []
     for s in list(SYS.values()) + SOLO_BAT:

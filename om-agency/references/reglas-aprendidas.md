@@ -1549,3 +1549,35 @@ Si falta el SOC al inicio del corte se usa el último dato registrado antes del 
 **Pendiente (decisión del usuario):** la nota llama «agotada» al SOC de 20 % o menos (la reserva), mientras la «causa» del veredicto de «Caída durante el respaldo» sigue usando 12 % o menos (`SOC_AGOTADA`; ya estaba anotado como pendiente en la entrada del 2026-12-04). Una caída con la batería entre 13 y 20 % sale «batería agotada» en el mapa y «revisar inversor» en «Por sistema». No se unificaron.
 
 **Dónde está:** `reporte-diario/reporte_html.py` (mapa de calor); README, «Vista rápida».
+
+## 2026-12-23 — Alerta cuando un sistema carga la batería desde la red (a pedido del usuario)
+
+**Aplica a:** Monitor de Salud de Flota, Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos, Líder de Diagnóstico de Fallas.
+
+**Instrucción del usuario (23-dic):** «En los reportes diarios si identificas que algún sistema ha cargado las baterías de la red por favor genérame la alerta».
+
+**Qué la originó:** el reporte no avisaba cuando una batería se cargaba con energía de la red. Metrum no trae una variable de «energía cargada desde la red»: hay que deducirla del balance de potencias.
+
+**Regla:**
+- Cada minuto: Pc = potencia con que se carga la batería (`BattPower` con el signo de su marca, W) y Pg = lo que la casa importa de la red por encima de lo que consume = `powerAI` del medidor de red − `powerAI` del medidor solar (lado respaldado = consumo de la casa). El minuto cuenta si Pc y Pg son de 300 W o más; la energía tomada de la red es mín(Pc, Pg) (si parte de la carga viene del FV, Pg queda por debajo de Pc).
+- Los minutos se unen en un episodio (huecos de hasta 5 min). Entra al reporte el episodio que dura 10 min o más, toma 0,3 kWh o más de la red, saca de ella al menos la mitad de lo que carga la batería y cumple la condición en el 60 % o más de sus minutos. Los tramos más cortos son carga mixta FV/red al pasar una nube o un escalón de consumo: la energía de red es casi nula (un barrido de jun–nov con 200 W y 3 min dio 44 episodios y 28 tomaron menos de 0,3 kWh de la red, de 3 a 18 min y 225 Wh como máximo).
+- Solo con `BattPower` no basta: de noche algunos Deye (Casas 78T y 86 CR) marcan −270 a −340 W con el SOC quieto y la red entregando justo el consumo; la condición de la red lo descarta.
+- **El signo de `BattPower` cuando se carga cambia con la marca:** Deye, negativo; Livoltek y Huawei, positivo. Se toma del dato de cada casa (en tramos de 30 min, el cambio del SOC contra la potencia media, con el 85 % de coincidencia como mínimo) y, si la batería no se movió lo bastante, de la marca del inversor y, a falta de esta, de su modelo. En las corridas de prueba el dato decide en 53 a 58 de los 58 sistemas.
+- Es una alerta («warn»): bloque visible «Alerta» debajo del encabezado, punto «Carga de batería desde la red» en «Puntos más relevantes» (en verde, «Ningún sistema cargó la batería desde la red en la ventana», si no hay ninguno) y campos `carga_red` y `carga_red_sin_evaluar` en el resumen JSON.
+- No se afirma la causa (programada, protección por SOC bajo u otra). Solo se anota lo que se ve: si el SOC cayó 10 puntos o más en los 15 min previos («el SOC cayó de 20 % a 1 % justo antes») o si el episodio empezó tras un corte de red o un hueco de tensión de la casa.
+- Cuenta solo lo que cae dentro de la ventana del reporte; un episodio que sigue al corte se marca «sigue cargando al corte del reporte» y uno que venía de antes, «venía cargando desde antes de la ventana».
+
+**Cómo se aplicó:** `reporte-diario/reporte_diario.py`: constantes `CARGA_RED_*`, funciones `signo_carga_bateria` y `carga_desde_red` (se llama al final de `analizar`) y `powerAI` en la consulta del medidor solar. `reporte-diario/reporte_html.py`: punto, bloque `sec_carga` (clase `.callout`), párrafo en «Límites del análisis» y campos del JSON. El reporte `--solo-interrupciones` no la muestra.
+
+**Efecto:** del 15-oct al 23-dic hay 25 episodios en 10 casas, 159,7 kWh de la red:
+- Casas 24 y 155 (Barranquilla, Livoltek): cada sábado desde las 00:01 (5, 12 y 19-dic). Casa 24, de 8 a 10 h (16,4, 24,0 y 18,1 kWh); Casa 155, de 3 a 3,5 h (13,3, 12,2 y 12,0 kWh). Parece una carga completa programada; el reporte del lunes la muestra.
+- Tarde del 28-nov: Casas 205, 101, 24 y 155 (Barranquilla) cargaron entre las 17:12 y las 20:24 (11,2, 9,1, 4,2 y 0,5 kWh). La Casa 205 repitió el 10-dic de 14:48 a 18:00 (6,8 kWh).
+- Casas 93p y 425p (Turbaco, Deye): carga de 10 a 13 min a 7–8 kW cada 5 a 12 días (425p el 5, 15 y 27-nov y el 2-dic; 93p el 14 y 25-nov y el 4-dic). Siempre igual: la batería queda en 20 %, el SOC cae a 0–4 % en 1 o 2 min y el inversor la sube a 10 % desde la red. La Casa 230 (Barranquilla, Deye) lo hizo el 19-nov, con el SOC de 63 a 4 % en 2 min.
+- Casa 108 (Cali, Livoltek): 23, 25 y 26-oct a las 07:01, hasta 74 %. Casa 300: 4-dic (dos episodios, 9,9 kWh). Casa 446p: 11-dic de 11:39 a 11:48 (0,5 kWh), 2 min después de un hueco de tensión en la casa.
+- Del 21 al 23-dic no hubo episodios.
+Pruebas (código anterior y nuevo, uno tras otro, mismas ventanas): 23-dic (sin episodios) y 21-dic (Casas 24 y 155): el HTML es idéntico fuera del contador de puntos, el punto nuevo, el párrafo de límites y el bloque de alerta, y el resumen JSON es idéntico salvo `puntos` y las dos claves nuevas. Ventanas del 2, 4, 12, 14-dic y del 20 y 30-nov: sin errores; recuperan los episodios de arriba. La ventana del 21-dic es de lunes (72 h), así que también prueba la consulta del medidor solar por páginas.
+
+**Pendiente (decisión del usuario):**
+- El rótulo «alimenta» del detalle de cada corte (`veredicto_respaldo`, `fuente`) toma el signo de `BattPower` como Deye (positivo = descarga) para todas las casas. En Livoltek y Huawei la convención es la contraria, y el dato lo muestra: en los reportes del 2 y 4-dic, los 16 cortes de 10 min o más de casas con signo positivo (Livoltek y Huawei) salieron «solar», entre ellos 15 del 4-dic que empezaron a las 05:15, antes del amanecer, y en varios el SOC bajó durante el corte (Casa 15, 29 → 19 %; Casa 48, 47 → 36 %); en las casas Deye, 6 de 7 salieron «batería». No se tocó.
+
+**Dónde está:** `reporte-diario/reporte_diario.py` (`carga_desde_red`), `reporte-diario/reporte_html.py` (alerta, punto y JSON); README, «Qué incluye» y «Reglas de cálculo».
