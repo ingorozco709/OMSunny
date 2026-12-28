@@ -1581,3 +1581,19 @@ Pruebas (código anterior y nuevo, uno tras otro, mismas ventanas): 23-dic (sin 
 - El rótulo «alimenta» del detalle de cada corte (`veredicto_respaldo`, `fuente`) toma el signo de `BattPower` como Deye (positivo = descarga) para todas las casas. En Livoltek y Huawei la convención es la contraria, y el dato lo muestra: en los reportes del 2 y 4-dic, los 16 cortes de 10 min o más de casas con signo positivo (Livoltek y Huawei) salieron «solar», entre ellos 15 del 4-dic que empezaron a las 05:15, antes del amanecer, y en varios el SOC bajó durante el corte (Casa 15, 29 → 19 %; Casa 48, 47 → 36 %); en las casas Deye, 6 de 7 salieron «batería». No se tocó.
 
 **Dónde está:** `reporte-diario/reporte_diario.py` (`carga_desde_red`), `reporte-diario/reporte_html.py` (alerta, punto y JSON); README, «Qué incluye» y «Reglas de cálculo».
+
+## 2026-12-25 — La Casa 101 sale del reporte: el sistema está apagado y el cliente ya no lo usa (a pedido del usuario)
+
+**Aplica a:** Monitor de Salud de Flota, Analista de Disponibilidad y Reportes, Generador de Reportes Operativos Periódicos.
+
+**Instrucción del usuario (25-dic):** «La casa 101 tenemos apagado el sistema porq el cliente ya no lo va a usar» y «Omite esa interrupcion de reporte». El 28-dic aprobó subir el cambio a la rama del generador y actualizar el README, estas reglas y la rutina de las 6:50 a 57 sistemas («Si»).
+
+**Qué la originó:** el inversor de la Casa 101 sigue reportando, pero sin red desde el 23-dic 14:35 (su última lectura con tensión de red de 90 V o más; después `voltGridA` ronda los 3 V) y con la batería en 0 %. El reporte la mostraba como un sistema sin red, con una interrupción abierta, y no es una falla: el sistema está apagado a propósito.
+
+**Regla:** la Casa 101 (Terra by Kaia, Barranquilla, 3,57 kWp) queda fuera del reporte diario mientras el sistema siga apagado: no se analiza ni se cuenta (sistemas, generación, meta, rendimiento, exportación, cortes, baterías ni comunicación) y no se menciona en las viñetas. El reporte tiene 57 sistemas y la meta de diciembre baja de 1050 a 1038 kWh/día (3,57 kWp × 1323 × 0,96 ÷ 365 = 12,4 kWh/día). Si el cliente vuelve a usar el sistema, el usuario lo avisa y se quita de `"fuera"`: su kWp sigue en `potencia_instalada.json`.
+
+**Cómo se aplicó:** `reporte-diario/exclusiones.json`: `"fuera": ["Casa 101 (Barranquilla)"]`. No cambia código. `excluidos` del resumen JSON la lista con el texto genérico de `"fuera"`, «fuera del reporte (no entregada a operaciones)»; el motivo real es que está apagada. Rutina diaria (prompt): 57 sistemas, la Casa 101 fuera y `excluidos` con los pilotos y la Casa 101.
+
+**Efecto (reporte del 28-dic, ventana del 25-dic 07:00 al 28-dic 07:00):** `sistemas` 57, `solo_baterias` vacío y meta de generación de 3113 kWh (1038 kWh/día × 3 días).
+
+**Dónde está:** `reporte-diario/exclusiones.json` (`"fuera"`); README, «Casas nuevas» y «Pilotos» (punto de `exclusiones.json`).

@@ -7,7 +7,7 @@
     "Casa 104",
     "Casa 447p"
   ],
-  "fuera": [],
+  "fuera": ["Casa 101 (Barranquilla)"],
   "paneles_conectados": [
     {
       "casa": "Casa 104",
