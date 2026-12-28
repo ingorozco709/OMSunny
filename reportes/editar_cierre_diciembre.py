@@ -500,11 +500,12 @@ def hms(seg):
 
 
 SERIE = RESP["serie"]
+IDX_SIN_CALI = RESP["indice_sin_cali"]["indice"]
 X3 = [140 + 150 * i for i in range(len(SERIE))]
 
 
 def Y3(v):
-    return 40 + (100 - v) * 7.68
+    return 64 + (100 - v) * 7.2
 
 
 def svg_serie():
@@ -523,6 +524,14 @@ def svg_serie():
     o.append(f'<path d="M{linea}" stroke="var(--blue)" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round" class="dr" style="--d:0.200s" pathLength="1"/>')
     SUB = {"Jul": ["fallas de equipo"], "Ago": ["baterías agotadas", "en cortes largos"], "Dic": ["dos cortes largos", "en Cali"]}
     DEBAJO = {"Jul", "Ago", "Oct", "Dic"}
+    # Proyección: diciembre sin los dos eventos de Cali (4 dic 05:14 y 26 dic 07:47-10:01), donde las baterías ya estaban en el piso
+    xp, yp, vp = X3[-1], Y3(IDX_SIN_CALI), IDX_SIN_CALI
+    tip_p = (f"<b>Dic (1–{DIA_FIN}) sin los 2 eventos de Cali</b> · {num(vp, 1)} %<br>Proyección: el índice del mes si se excluyen los cortes largos de Cali del 4 dic (05:14) y del 26 dic (07:47 y 10:01), "
+             f"con las baterías en el piso<br>{con_signo(vp - SERIE[-1][1], 1)} pp frente al índice real ({num(SERIE[-1][1], 1)} %)")
+    o.append(ln(xp, pts[-1][1] - 15, xp, yp + 16, "var(--blue)", 2.5, 'stroke-dasharray="3 7" stroke-linecap="round" opacity=".7"'))
+    o.append(f'<path d="M{pts[-2][0]:.1f},{pts[-2][1]:.1f} L{xp:.1f},{yp:.1f}" stroke="var(--blue)" stroke-width="4" fill="none" stroke-dasharray="9 8" stroke-linecap="round" class="fi" style="--d:1.500s"/>')
+    o.append(f'<circle cx="{xp:.1f}" cy="{yp:.1f}" r="13" fill="var(--paper)" stroke="var(--blue)" stroke-width="4.5" class="pp hv" style="--d:1.700s" data-tip="{esc_tip(tip_p)}"/>')
+    o.append(f'<text x="950" y="{yp - 24:.1f}" font-size="25" text-anchor="end" font-weight="700" fill="var(--blue)" class="fi" style="--d:1.900s">{num(vp, 1)}{NB}% sin los 2 eventos de Cali</text>')
     for i, ((mes, v), (x, y)) in enumerate(zip(SERIE, pts)):
         ult = i == len(SERIE) - 1
         dif = v - 90
@@ -571,12 +580,14 @@ p = p[:a] + '<div class="rev " data-d="480" style="left:1010px;top:0px;width:718
 a = p.index('<div class="rev " data-d="600"'); b = p.index('<div class="band rev"')
 p = p[:a] + '<div class="rev " data-d="600" style="left:1010px;top:306px;width:718px;height:290px;">' + tabla_nov + "</div></div>" + p[b:]
 p = banda(p, f"La caída no es de transferencia: dos cortes largos en Cali (4 dic, {hms(ev4['dur_max'])}, y 26 dic, {hms(ev26['dur_max'])}) encontraron la batería de 22 casas en el piso. "
-             f"Esos cortes, con el de las 10:01 del 26 dic, concentran el {num(PCT_RED_CALI)} % de las horas sin red y el {num(PCT_SIN_CALI)} % de las horas sin tensión.")
+             f"Esos cortes, con el de las 10:01 del 26 dic, concentran el {num(PCT_RED_CALI)} % de las horas sin red y el {num(PCT_SIN_CALI)} % de las horas sin tensión. "
+             f"Sin esos dos eventos el índice de diciembre sería {num(IDX_SIN_CALI, 1)} %, sobre la meta (punto vacío de la gráfica).")
 p = pie(p, f"Jul–oct: cifras del cierre mensual. Nov y dic: recalculados con el mismo criterio (dic 1–{DIA_FIN}, {N_CASAS} casas; con las 53 del cierre de noviembre el índice de diciembre es {num(RESP['dic53']['indice'], 1)} %). "
            "Índice = horas sin red sostenidas por la batería ÷ horas sin red, cortes de más de 2 min.")
 p = nota(p, f"Índice = horas sin red en que la batería sostuvo la casa ÷ horas sin red totales, solo cortes de más de 2 min. Meta 90 %. Diciembre incompleto (1 a {DIA_FIN}). "
             f"Livoltek ({MD['LIVOLTEK']['casas']} casas) tiene el índice más bajo ({num(MD['LIVOLTEK']['indice'], 1)} %) porque sus casas de Reservas de Pance estaban en el piso el 4 y el 26 dic; "
-            f"Deye {num(MD['DEYE']['indice'], 1)} %. Huawei (Casas 2 BAQ y 6) tuvo dos cortes cortos. Pasa el cursor sobre cada punto para ver el detalle. La evolución completa y el efecto de los VTI están en la lámina 6.")
+            f"Deye {num(MD['DEYE']['indice'], 1)} %. Huawei (Casas 2 BAQ y 6) tuvo dos cortes cortos. Pasa el cursor sobre cada punto para ver el detalle. El punto vacío de diciembre es una proyección: el índice del mes si se excluyen los dos eventos de Cali (4 dic 05:14 y 26 dic 07:47-10:01), donde las baterías de las 22 casas ya estaban en el piso: "
+            f"{num(IDX_SIN_CALI, 1)} %, frente al {num(SERIE[-1][1], 1)} % real. La evolución completa y el efecto de los VTI están en la lámina 6.")
 pants[2] = p
 
 # ----------------------------------------------------------------------------------------------
@@ -749,11 +760,11 @@ dm = next(m for m in VTI["mensual"] if m["mes"] == "dic")
 MENS = dict(MENSUAL_PUB)
 MENS["Dic"] = (dm["todas"][0], 100 * dm["todas"][1] / dm["todas"][0], dm["con"][0], 100 * dm["con"][1] / dm["con"][0], dm["sin"][0], 100 * dm["sin"][1] / dm["sin"][0])
 MESES6 = ["Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
-CASAS_VTI_MES = {"Jul": 0, "Ago": 1, "Sep": 1, "Oct": 1, "Nov": 28}
+CASAS_VTI_MES = {"Jul": 0, "Ago": 1, "Sep": 1, "Oct": 1, "Nov": 29}      # 29 con la Casa 12 (VTI del 26 nov, confirmado el 28 dic); el cierre de noviembre publicó 28
 LOTES = VTI["lotes"]
 N_VTI = sum(len(l["casas"]) for l in LOTES)                      # casas con VTI instalado por lote
 CASAS_VTI_MES["Dic"] = N_VTI
-INST_MES = {"Ago": ["+ 27 ago · Casa 155"], "Nov": ["+ 23 nov · 4 casas", "+ 26 nov · 23 casas"], "Dic": ["+ 1 dic · 11 casas"]}
+INST_MES = {"Ago": ["+ 27 ago · Casa 155"], "Nov": ["+ 23 nov · 4 casas", "+ 26 nov · 24 casas"], "Dic": ["+ 1 dic · 12 casas"]}
 X6 = {m: 154 + 162.4 * i for i, m in enumerate(MESES6)}
 SERIE_IDX = dict(RESP["serie"])
 DET6 = {"Jul": "fallas de equipo", "Ago": "baterías agotadas en cortes largos", "Sep": "sobre la meta", "Oct": "sobre la meta", "Nov": "sobre la meta",
@@ -857,7 +868,7 @@ p = banda(p, f"El índice cae porque dos cortes largos de Cali encontraron las b
 p = pie(p, f"Cortes de cualquier duración, 2 jul–{DIA_FIN} dic 2026, de Metrum en solo lectura. Con VTI: cortes posteriores a la instalación de cada casa; las maniobras de instalación no cuentan. "
            "Jul–nov: serie del cierre de noviembre; dic: 58 casas.")
 p = nota(p, f"Vista 1: índice de respaldo mensual (cifras del cierre jul–oct; nov y dic con el mismo criterio, dic hasta el {DIA_FIN}). Vista 2: porcentaje de cortes (cualquier duración) en que la casa no perdió la tensión, para todas las casas, las que ya tenían VTI en ese corte y las que no. "
-            f"Casas con VTI al cierre: 0 en julio, 1 en agosto a octubre, 28 en noviembre y {N_VTI} en diciembre (11 más el 1 dic; las Casas 12 y 300 no se cuentan aquí porque su fecha de instalación no está confirmada). "
+            f"Casas con VTI al cierre: 0 en julio, 1 en agosto a octubre, 29 en noviembre y {N_VTI} en diciembre (12 más el 1 dic). La Casa 12 (VTI del 26 nov, confirmado el 28 dic) hace que noviembre sean 29 casas con VTI; el cierre de noviembre publicó 28 y las cifras de cortes de noviembre de esta lámina son las publicadas. "
             f"En diciembre con VTI: {MENS['Dic'][2]} cortes, {num(MENS['Dic'][3], 1)} % sin hueco; los huecos se concentran el 4 dic (16 de 22 casas de Reservas de Pance) y el 26 dic (8 y 7 casas). Sin VTI: {MENS['Dic'][4]} cortes, {num(MENS['Dic'][5], 1)} %. "
             "En septiembre se conserva la serie publicada (255 cortes) porque el recálculo con la telemetría guardada tiene menos días con cortes registrados.")
 pants[5] = p
@@ -875,6 +886,7 @@ N_EV_MIX = VTI["n_mixtos"]
 MIX_CIU = VTI["mixtos_ciudad"]
 TXT_CIU = f'{MIX_CIU.get("BARRANQUILLA", 0)} en Barranquilla y {MIX_CIU.get("TURBACO", 0)} en Turbaco'
 HUECOS_CON = [c for c in CON_ if not c["ok"]]
+PALABRA_N = {1: "una", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete"}
 CASAS_HUECO = sorted({c["casa"] for c in HUECOS_CON}, key=lambda t: int(re.sub(r"\D", "", t)))
 
 # --- lámina 7: franja de cifras
@@ -955,7 +967,7 @@ a_ = p.index('<div class="rev " data-d="600" style="left:850px;top:62px;width:87
 b_ = p.index('</div><div class="rev " data-d="720"', a_)
 p = p[:a_] + '<div class="rev " data-d="600" style="left:850px;top:62px;width:878px;height:400px;">' + PANEL8 + p[b_:]
 p = banda(p, f"En {N_EV_MIX} eventos de red hubo casas con y sin VTI. Sin VTI, la casa perdió la tensión en tres de cada cuatro cortes; con VTI, en {num(100 - P_CON8)} de cada 100, "
-             f"y casi todos son huecos de 4 a 36 s en cinco casas ({', '.join(CASAS_HUECO)}). La ventaja se mantiene en cortes cortos y largos.")
+             f"y los {len(HUECOS_CON)} huecos son de {round(min(c['perc'] for c in HUECOS_CON))} a {round(max(c['perc'] for c in HUECOS_CON))} s en {PALABRA_N[len(CASAS_HUECO)]} casas ({', '.join(CASAS_HUECO)}). La ventaja se mantiene en cortes cortos y largos.")
 p = pie(p, f"{N_EV_MIX} eventos de red ({TXT_CIU}), 2 jul–{DIA_FIN} dic 2026, de Metrum en solo lectura. No se controla la marca ni la ubicación dentro de la ciudad. Las maniobras de instalación no cuentan.")
 p = nota(p, f"Cada cuadro es un corte de red de una casa, en los {N_EV_MIX} eventos (cortes de casas de la misma ciudad con menos de 3 min de diferencia) en que había al mismo tiempo casas con VTI ({len(CON_)} cortes) y sin VTI ({len(SIN_)} cortes). "
             "Azul: la casa no perdió la tensión en ningún momento del corte. Naranja: la perdió. El filtro de arriba oscurece los cortes que no pertenecen a la duración elegida y actualiza las cifras: "
@@ -1020,19 +1032,19 @@ PANEL9 = ('<div class="lab" style="margin-bottom:8px">Lo que cambió con el VTI<
           f'por eso el lote del 26 nov queda en {num(P_L26)}{NB}%.</div>')
 p = re_una(p, r'<div class="lab" style="margin-bottom:8px">Lo que cambió con el VTI</div>.*?(?=</div></div></div><div class="band rev")', PANEL9, nombre="lotes: panel")
 p = banda(p, f"Antes del VTI las casas perdían la tensión en 7 de cada 10 cortes; después, en 1 de cada {num(round(N_DES / HUECOS_DES))}. "
-             f"El lote del 26 nov (23 casas de Cali) baja a {num(P_L26)} % porque {HUECOS_CALI3} de sus {L26['despues'][0] - L26['despues'][1]} cortes con hueco son de tres cortes largos del 4 y 26 dic: "
+             f"El lote del 26 nov ({len(L26['casas'])} casas de Cali) baja a {num(P_L26)} % porque {HUECOS_CALI3} de sus {L26['despues'][0] - L26['despues'][1]} cortes con hueco son de tres cortes largos del 4 y 26 dic: "
              "el VTI sostiene la transferencia, no suple la energía que la batería ya no tiene.")
 p = pie(p, f"{N_VTI} casas con VTI al {DIA_FIN} dic 2026 (de las {N_CASAS}), cortes de cualquier duración. Antes y después según la fecha de instalación de cada casa; las maniobras de instalación no cuentan.")
 p = nota(p, "Cada fila agrupa las casas instaladas en la misma fecha. Naranja: porcentaje de cortes en que la casa no perdió la tensión antes del VTI. Azul: el mismo porcentaje después de instalarlo. "
             f"Total de las {N_VTI} casas con VTI al {DIA_FIN} dic: {num(P_ANT)} % antes ({num(N_ANT)} cortes) y {num(P_DES)} % después ({num(N_DES)} cortes). "
-            f"El lote del 1 dic suma 11 casas y el del 26 nov 23 (22 de Reservas de Pance y la Casa 48PC). Los {HUECOS_DES} cortes con hueco después del VTI incluyen {HUECOS_CALI3} de los cortes largos de Cali del 4 y 26 dic.")
+            f"El lote del 1 dic suma 12 casas (con la Casa 300) y el del 26 nov 24 (22 de Reservas de Pance, la Casa 48PC y la Casa 12). Los {HUECOS_DES} cortes con hueco después del VTI incluyen {HUECOS_CALI3} de los cortes largos de Cali del 4 y 26 dic.")
 pants[8] = p
 
 # ----------------------------------------------------------------------------------------------
 # 10. VTI · Casa por casa
 # ----------------------------------------------------------------------------------------------
 POR_CASA = {c["casa"]: c for c in VTI["casas"]}
-ORD_SIN = ["Casa 10p", "Casa 18Ap", "Casa 55p", "Casa 93p", "Casa 102p", "Casa 382p", "Casa 412p", "Casa 415p", "Casa 425p", "Casa 435p", "Casa 446p", "Casa 447p", "Casa 78T", "Casa 12"]
+ORD_SIN = ["Casa 10p", "Casa 18Ap", "Casa 55p", "Casa 93p", "Casa 102p", "Casa 382p", "Casa 412p", "Casa 415p", "Casa 425p", "Casa 435p", "Casa 446p", "Casa 447p", "Casa 78T"]
 CON10 = [POR_CASA[n] for l in LOTES for n in l["casas"]]
 SIN10 = [POR_CASA[n] for n in ORD_SIN if n in POR_CASA and not POR_CASA[n]["fecha"]] + [c for c in VTI["casas"] if not c["fecha"] and c["casa"] not in ORD_SIN]
 assert len(CON10) + len(SIN10) == len(VTI["casas"]) == N_CASAS, (len(CON10), len(SIN10))
@@ -1109,7 +1121,7 @@ def vista10(vista, filas, x0s, W, H, pitch, por_col, fs, modo):
 
 def svg_casa_x_casa():
     o = ['<svg viewBox="0 0 1728 556" width="1728" height="556" xmlns="http://www.w3.org/2000/svg" >']
-    o.append(vista10("a", CON10, [120, 682, 1244], 300, 30, 37, 13, 20, "a"))
+    o.append(vista10("a", CON10, [120, 682, 1244], 300, 28, 35, 14, 20, "a"))
     o.append(vista10("b", CON10 + SIN10, [120, 682, 1244], 300, 22, 25.2, 20, 17, "b"))
     o.append(vista10("c", SIN10, [128, 760], 340, 36, 44, 10, 19, "c"))
     o.append("</svg>")
@@ -1139,10 +1151,10 @@ p = banda(p, f"Cada línea es un corte: antes de la marca amarilla abundan las n
              f"Los huecos se concentran en Reservas de Pance ({len(RES17)} de sus {N_RES} casas), por los cortes largos de Cali del 4 y 26 dic con la batería baja; "
              f"las {len(SIN10)} casas sin VTI perdieron la tensión en {num(P_SIN_HUECO)} % de sus cortes.")
 p = pie(p, f"{N_CASAS} casas del portafolio Sunny, 1 jul–{DIA_FIN} dic 2026; cortes de cualquier duración. Cifras de la derecha: % de cortes sin hueco antes → después de instalar. "
-           "Casas 12 y 300: fecha de instalación por confirmar (aquí cuentan sin VTI).")
+           "Fechas de instalación según el listado del equipo (Casa 12: 26 nov; Casa 300: 1 dic).")
 p = nota(p, f"Cada línea vertical es un corte de red de la casa entre el 1 jul y el {DIA_FIN} dic: azul si la casa no perdió la tensión, naranja si la perdió. La marca amarilla es la instalación del VTI y la franja clara posterior es el periodo con VTI. "
             f"A la derecha de cada fila, el porcentaje de cortes sin hueco antes y después de instalar. Al {DIA_FIN} dic hay {len(CON10)} casas con VTI; {len(CON_CORTES)} tuvieron cortes después de instalarlo, {N100} sin ningún hueco, "
-            f"{N90} con al menos 90 % sin hueco y {len(CON_CORTES) - N90} por debajo ({len(RES17)} de ellas en Reservas de Pance). Las {len(SIN10)} casas sin VTI (13 de siempre, la Casa 12 y las cinco casas nuevas de diciembre) "
+            f"{N90} con al menos 90 % sin hueco y {len(CON_CORTES) - N90} por debajo ({len(RES17)} de ellas en Reservas de Pance). Las {len(SIN10)} casas sin VTI (13 de siempre y las cuatro casas nuevas de diciembre sin VTI) "
             f"tienen {num(100 - P_SIN_HUECO)} % de cortes sin hueco. Los interruptores de arriba cambian entre las casas con VTI, todas y las que no lo tienen. Pasa el cursor por una fila para ver el detalle.")
 pants[9] = p
 
@@ -1231,7 +1243,7 @@ altas_all = sorted([(c["casa"], c["perc"], c["soc0"], d_) for d_, ev_ in (("4 di
                     if not c["ok"] and c["soc0"] is not None and c["soc0"] > UMBRAL_SOC], key=lambda t: -t[2])
 PERDIERON_CALI = len(perd4) + len(perd26)
 BAJAS_CALI = PERDIERON_CALI - len(altas_all)
-SIN13 = ", ".join(n.replace("Casa ", "") for n in ORD_SIN if n != "Casa 12")
+SIN13 = ", ".join(n.replace("Casa ", "") for n in ORD_SIN)
 NUEVAS_SIN = [c["casa"].replace("Casa ", "") for c in SIN10 if c["casa"] not in ORD_SIN and c["casa"] != "Casa 300"]
 dur4, dur26 = hms(ev4["dur_max"]), hms(ev26["dur_max"])
 casas_altas = " y ".join(f"{c[0].replace('Casa ', '')}" for c in altas_all)
@@ -1245,11 +1257,10 @@ P_NO_RESUELVE = (
     f'<div class="rev " data-d="480" style="left:0px;top:46px;width:860px;height:556px;">{svg_no_resuelve()}</div>'
     '<div class="rev kv" data-d="600" style="left:910px;top:0px;width:818px;height:330px;"><div class="lab" style="margin-bottom:4px">Otros huecos después de instalar el VTI</div>'
     f'<div class="sm" style="margin-bottom:6px">Sin contar los cortes de Cali del 4 y 26 dic: {N_OTROS} cortes en {len(OTROS)} casas.</div>' + "".join(fila_otro(o_) for o_ in OTROS) + '</div>'
-    '<div class="rev kv" data-d="720" style="left:910px;top:348px;width:818px;height:258px;"><div class="lab" style="margin-bottom:6px">Por revisar y por confirmar</div>'
+    '<div class="rev kv" data-d="720" style="left:910px;top:348px;width:818px;height:258px;"><div class="lab" style="margin-bottom:6px">Por revisar y casas sin VTI</div>'
     f'<div class="rw" style="font-size:20px"><b>Casas {casas_altas}</b>perdieron la tensión el {" y el ".join(sorted({c[3] for c in altas_all}))} ({" y ".join(txt_sin_tension(c[1]) for c in altas_all)}) con la batería en '
     + " y ".join(f"{num(c[2])} %" for c in altas_all) + ': revisar en sitio.</div>'
-    '<div class="rw" style="font-size:20px"><b>Casas 12 y 300</b>fecha de instalación del VTI por confirmar; cuentan sin VTI.</div>'
-    f'<div class="rw" style="font-size:20px"><b>{len(SIN10)} casas sin VTI</b>Las 13 de siempre ({SIN13}), las Casas 12 y 300, y las nuevas {", ".join(NUEVAS_SIN[:-1])} y {NUEVAS_SIN[-1]}.</div></div>'
+    f'<div class="rw" style="font-size:20px"><b>{len(SIN10)} casas sin VTI</b>Las 13 de siempre ({SIN13}) y las nuevas {", ".join(NUEVAS_SIN[:-1])} y {NUEVAS_SIN[-1]}.</div></div>'
     '</div></div>'
     f'<div class="band rev" data-d="840"><div class="c"><div class="lab">Qué significa</div><div class="t">El VTI protege la transferencia, no crea reserva. Con la batería en {UMBRAL_SOC} % o menos, '
     f'{BAJAS_CALI} de las {PERDIERON_CALI} casas que perdieron la tensión se quedaron sin ella cuando se agotó la batería; el 26 dic, las 14 casas que empezaron con 36 % o más sostuvieron todo el corte. '
@@ -1663,7 +1674,7 @@ p = par(p, "Impacto del mantenimiento.", "Rendimiento = generación ÷ kWp; corr
         f"sin el día de la visita ni los días con batería llena antes de las 3 p. m.; mínimo 3 días por lado ({TT['con_datos']} de {IMP['ejecutadas']} casas). Control: casas sin mantenimiento de la misma ciudad.")
 p = par(p, "Índice de respaldo.", "Horas sin red en que la batería sostuvo la casa ÷ horas sin red, solo en cortes de más de 2 min. Meta 90 %. De julio a octubre se usan las cifras del cierre mensual; noviembre y diciembre, el mismo criterio.")
 p = par(p, "VTI: corte sin hueco.", f"Cortes de cualquier duración. «Sin hueco» = la casa no perdió la tensión en ningún momento del corte. «Con VTI» = cortes posteriores a la fecha de instalación de cada casa (el día de la instalación no cuenta); al 27 dic son {N_VTI} casas. "
-        "Las Casas 12 y 300, con fecha por confirmar, cuentan sin VTI. Datos del 1 jul al 27 dic.")
+        "Fechas de instalación según el listado del equipo (Casa 12: 26 nov; Casa 300: 1 dic). Datos del 1 jul al 27 dic.")
 p = par(p, "Posible ausencia.", f"Tres días seguidos o más con demanda bajo 50 % de la mediana de su propio periodo; con menos de 5 días de datos no se evalúa. Diciembre: Casas {aus_txt}.")
 p = par(p, "Límites.", "El consumo de diseño es el de Casas V5 («Consumo Mensual Diseño»), ajustado a los días con datos de cada casa; el consumo real es el promedio diario de diciembre por esos días (anexo C). La comparación «mismos cortes» no controla marca ni ubicación. "
         "Las Casas 37 y 86 CR tienen 22 y 25 días de datos; la 86 CR no tiene marca de inversor en Metrum («Sin dato»). La Casa 93p casi no registra consumo desde el 8 dic y se revisa aparte.")
