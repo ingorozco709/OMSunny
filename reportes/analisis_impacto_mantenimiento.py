@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Impacto de los mantenimientos ejecutados en el rendimiento de los sistemas, descontando el clima de cada zona.
 
-Cierre de noviembre de 2026 (datos hasta el 16-dic). Escribe `datos/impacto_mantenimiento.json`, que lee `editar_cierre_noviembre.py` para la lámina 16.
+Cierres de noviembre y de diciembre de 2026. Noviembre: datos hasta el 16-dic (valor por defecto de --fin), salida `datos/impacto_mantenimiento.json`, que lee `editar_cierre_noviembre.py`.
+Diciembre: --fin 2026-12-27, salida `datos/impacto_mantenimiento_dic.json`, que lee `editar_cierre_diciembre.py` (mismas 53 casas del cierre de noviembre: --perimetro datos/consumo_diseno_v5.json).
 
 Entradas (en la carpeta --datos; todas salen de Metrum, de NOAA o del Excel del plan, ninguna se guarda en el repositorio porque incluyen ubicaciones de clientes):
   gen_diaria.json  {casa: {ciudad, zona, kwp, marca, gen: {AAAA-MM-DD: kWh}, dem: {...}}}  generación por balance de medidores
@@ -12,19 +13,19 @@ Entradas (en la carpeta --datos; todas salen de Metrum, de NOAA o del Excel del 
 
 Método (definido el 17-dic-2026):
   * Rendimiento diario = generación ÷ kWp. Rendimiento corregido por clima = rendimiento ÷ irradiación del día en la casa (kWh/m²), es decir un performance ratio.
-  * Antes = desde el 4-nov hasta el día anterior a la ejecución del mantenimiento; después = desde el día siguiente hasta el 16-dic. El día de la visita no cuenta.
+  * Antes = desde el 4-nov hasta el día anterior a la ejecución del mantenimiento; después = desde el día siguiente hasta la fecha --fin (16-dic en noviembre, 27-dic en diciembre). El día de la visita no cuenta.
   * Con la batería llena (SOC medio por hora ≥ 99 % antes de las 15:00) la producción la limita el consumo y no el equipo: esos días no cuentan en la medida principal.
     Mínimo de 3 días por lado; las casas sin ese mínimo quedan fuera de la medida.
   * Cambio = PR después ÷ PR antes − 1, por casa. Por zona: mediana de las casas, intervalo del 95 % por bootstrap de casas (con 4 casas o más).
   * Control: casas de la misma ciudad sin mantenimiento, con las mismas fechas de ventana de cada casa intervenida (mediana).
   * Sensibilidad: 14 días antes y 14 después con todos los días (sin quitar los de batería llena).
 
-Uso: python3 -I analisis_impacto_mantenimiento.py --datos /ruta/datos --mtto /ruta/mttos.xlsx [--salida datos/impacto_mantenimiento.json]
+Uso: python3 -I analisis_impacto_mantenimiento.py --datos /ruta/datos --mtto /ruta/mttos.xlsx [--fin AAAA-MM-DD] [--perimetro archivo.json] [--salida datos/impacto_mantenimiento.json]
 """
 import argparse, collections, datetime as dt, json, os, random, re, statistics as st
 import openpyxl
 
-F0, F1 = dt.date(2026, 11, 4), dt.date(2026, 12, 16)      # primer y último día con irradiación y generación
+F0, F1 = dt.date(2026, 11, 4), dt.date(2026, 12, 16)      # primer y último día con irradiación y generación (F1 se cambia con --fin)
 MIN_DIAS = 3
 LLENO_SOC, LLENO_HASTA_H = 99, 14                         # SOC medio de la hora ≥ 99 % en una hora local entre las 06:00 y las 14:59
 
@@ -64,12 +65,20 @@ def cargar(datos, mtto_xlsx):
 
 
 def main():
+    global F1
     ap = argparse.ArgumentParser()
     ap.add_argument("--datos", required=True)
     ap.add_argument("--mtto", required=True)
     ap.add_argument("--salida", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos", "impacto_mantenimiento.json"))
+    ap.add_argument("--fin", default=F1.isoformat(), help="último día de la ventana «después»")
+    ap.add_argument("--perimetro", help="JSON con la clave «casas» (dict o lista): solo esas casas entran al análisis")
     a = ap.parse_args()
+    F1 = dt.date.fromisoformat(a.fin)
     g, mtto, GHI, LLENO = cargar(a.datos, a.mtto)
+    if a.perimetro:
+        per = set(json.load(open(a.perimetro, encoding="utf8"))["casas"])
+        g = {c: v for c, v in g.items() if c in per}
+        mtto = {c: f for c, f in mtto.items() if c in g}
     random.seed(7)
 
     def serie(casa):
