@@ -776,7 +776,7 @@ def pct_txt(x):
 
 
 def svg_vti_evol():
-    def ya(v): return 20 + (100 - v) * 2.983 * 1.665        # vista a: eje 40–100 (4,967 px por punto)
+    def ya(v): return 58 + (100 - v) * 4.333                 # vista a: eje 40–100 (4,333 px por punto; deja 58 px arriba para la proyección)
     def yb(v): return 318 - v * 2.98                         # vista b: eje 0–100
     o = ['<svg viewBox="0 0 1060 548" width="1060" height="548" xmlns="http://www.w3.org/2000/svg" ><g class="vw fl" data-v="a">']
     for v in (40, 60, 80, 100):
@@ -796,6 +796,14 @@ def svg_vti_evol():
         ancla, lx = ("end", x - 14) if m in ("Nov",) else ("middle", x)
         ly = y - 26 if m == "Sep" else y + 46
         o.append(f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="26" text-anchor="{ancla}" font-weight="700" fill="var(--ink)" class="fi" style="--d:{0.6 + 0.25 * i:.2f}s">{pct_txt(v)}</text>')
+    # Proyección: diciembre sin los dos eventos de Cali (4 dic 05:14 y 26 dic 07:47-10:01), con las baterías en el piso
+    xp, yp = X6["Dic"], ya(IDX_SIN_CALI)
+    tip_p = (f"<b>Dic (1–{DIA_FIN}) sin los 2 eventos de Cali</b> · {pct_txt(IDX_SIN_CALI)}<br>Proyección: el índice del mes si se excluyen los cortes largos de Cali del 4 dic (05:14) y del 26 dic (07:47 y 10:01), "
+             f"con las baterías en el piso<br>{con_signo(IDX_SIN_CALI - SERIE_IDX['Dic'], 1)} pp frente al índice real ({pct_txt(SERIE_IDX['Dic'])})")
+    o.append(ln(xp, pts[-1][1] - 15, xp, yp + 16, "var(--blue)", 2.5, 'stroke-dasharray="3 7" stroke-linecap="round" opacity=".7"'))
+    o.append(f'<path d="M{pts[-2][0]:.1f},{pts[-2][1]:.1f} L{xp:.1f},{yp:.1f}" stroke="var(--blue)" stroke-width="4" fill="none" stroke-dasharray="9 8" stroke-linecap="round" class="fi" style="--d:1.5s"/>')
+    o.append(f'<circle cx="{xp:.1f}" cy="{yp:.1f}" r="13" fill="var(--paper)" stroke="var(--blue)" stroke-width="4.5" class="pp hv" style="--d:1.7s" data-tip="{esc_tip(tip_p)}"/>')
+    o.append(f'<text x="1030" y="{yp - 26:.1f}" font-size="24" text-anchor="end" font-weight="700" fill="var(--blue)" class="fi" style="--d:1.9s">{pct_txt(IDX_SIN_CALI)} sin los 2 eventos de Cali</text>')
     o.append("</g>")
     o.append('<g class="vw fl" data-v="b">')
     for v in (0, 25, 50, 75, 100):
@@ -853,7 +861,7 @@ p = cambia_svg(p, 0, svg_vti_evol())
 a = p.index('<div class="vw" data-v="a"><div class="lab" style="margin-bottom:6px">Índice de respaldo</div>')
 b = p.index('<div class="vw" data-v="b"><div class="lab" style="margin-bottom:6px">Cortes sin que la casa pierda la tensión</div>')
 p = p[:a] + ('<div class="vw" data-v="a"><div class="lab" style="margin-bottom:6px">Índice de respaldo</div><div class="sm" style="margin-bottom:8px">Porcentaje de las horas sin red que la batería sostuvo; solo cortes de más de 2 min. Meta 90 %.</div>'
-             + filas_a + f'<div class="sm" style="margin-top:8px;color:var(--tx3)">Jul–oct: cifras del cierre mensual. Nov y dic: mismo criterio, calculado con los datos actuales (dic 1–{DIA_FIN}).</div></div>') + p[b:]
+             + filas_a + f'<div class="sm" style="margin-top:8px;color:var(--tx3)">Jul–oct: cierre mensual. Nov y dic: mismo criterio, datos actuales (dic 1–{DIA_FIN}). Punto vacío: dic sin los 2 eventos de Cali.</div></div>') + p[b:]
 KV6 = ('<div class="kv" style="margin-bottom:12px"><div class="lab" style="font-size:18px;margin-bottom:4px">Diciembre (1–' + str(DIA_FIN) + ')</div>'
        '<div style="display:flex;gap:26px;align-items:baseline"><div><span class="big c">' + cnt(round(MENS["Dic"][3], 3), 1, pct_txt(MENS["Dic"][3]), " %")
        + f'</span><div class="sm">con VTI · {MENS["Dic"][2]} cortes</div></div><div><span class="big o">' + cnt(round(MENS["Dic"][5], 3), 1, pct_txt(MENS["Dic"][5]), " %")
