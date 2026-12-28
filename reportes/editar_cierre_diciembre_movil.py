@@ -10,8 +10,11 @@ en una sola página vertical que se lee en el teléfono:
   · las tablas se desplazan a los lados con la primera columna fija;
   · los anexos B y C (3 láminas cada uno) se unen en una sola tabla continua;
   · las notas del orador de cada lámina quedan en un bloque «Detalle y notas» desplegable;
-  · se mantienen los interruptores (Con VTI / Sin VTI, etc.), las leyendas que filtran y los
-    globos de detalle (tocar un punto o una barra).
+  · los interruptores (Con VTI / Sin VTI, 4 dic / 26 dic, etc.) son botones de radio con CSS
+    (`:has`), así que funcionan aunque el visor no ejecute JavaScript (vista previa de iPhone,
+    «Contenido web»); el ajuste de las gráficas al ancho también se calcula aquí, sin JavaScript;
+  · con JavaScript se suman: ajuste fino al girar el teléfono, resaltado de la sección activa,
+    animación automática del esquema del VTI, leyendas que filtran y globos de detalle al tocar.
 
 Uso (desde reportes/):
     python3 -I editar_cierre_diciembre_movil.py \
@@ -32,6 +35,9 @@ h = open(ORIGEN, encoding="utf8").read()
 # ---------------------------------------------------------------- estilos originales
 m_css = re.search(r"<style[^>]*>(.*?)</style>", h, re.S)
 css_orig = m_css.group(1)
+# Los interruptores dejan de depender de atributos que cambia JavaScript: se leen del botón de radio marcado.
+css_orig = re.sub(r'\[data-(view|mode|step)="([^"]+)"\]', r':has(>input.rd-\1-\2:checked)', css_orig)
+css_orig = css_orig.replace(".seg button", ".seg label")
 
 # ---------------------------------------------------------------- láminas
 cuerpo = h[h.index('<div class="frame" id="frame">') + len('<div class="frame" id="frame">'):]
@@ -61,8 +67,87 @@ quitar = {19, 20, 22, 23}
 pants = [p for i, p in enumerate(pants) if i not in quitar]
 
 
+TOGGLES = {}   # id del contenedor -> {clave: [valores]}
+AV = 690       # ancho útil (px de diseño) de una sección en vertical: 750 - 2 × 30 de margen
+
+
+def toggles(s):
+    """Botones de vista → etiquetas + botones de radio ocultos (funcionan sin JavaScript)."""
+    def reg(c, k, v):
+        vals = TOGGLES.setdefault(c, {}).setdefault(k, [])
+        if v not in vals:
+            vals.append(v)
+
+    def boton(m):
+        c, k, v, txt = m.group(1), m.group(2), m.group(3), m.group(4)
+        reg(c, k, v)
+        return f'<label for="{c}-{k}-{v}" class="lb lb-{k}-{v}">{txt}</label>'
+
+    def paso(m):
+        clase, c, k, v, txt = m.groups()
+        reg(c, k, v)
+        return f'<label for="{c}-{k}-{v}" class="stb {clase}">{txt}</label>'
+
+    s = re.sub(r'<button type="button" class="[^"]*" data-set="#(\w+)\|(\w+)\|(\w+)">(.*?)</button>', boton, s, flags=re.S)
+    s = re.sub(r'<div class="stb (st\d)" data-set="#(\w+)\|(\w+)\|(\w+)">(.*?)</div>', paso, s, flags=re.S)
+    for cid, claves in TOGGLES.items():
+        m = re.search(rf'<div class="wr" id="{cid}"([^>]*)>', s)
+        if not m:
+            continue
+        radios = ""
+        for k, vals in claves.items():
+            ini = re.search(rf'data-{k}="([^"]*)"', m.group(1)).group(1)
+            for v in vals:
+                radios += (f'<input type="radio" class="rd rd-{k}-{v}" name="{cid}-{k}" id="{cid}-{k}-{v}" '
+                           f'value="{v}"{" checked" if v == ini else ""} hidden>')
+        s = s.replace(m.group(0), m.group(0) + radios, 1)
+    return s
+
+
+def graficas(s):
+    """Ajusta cada gráfica al ancho del teléfono en vertical (lo mismo que hace el script al girar).
+
+    Cabe a lo ancho si no hay que reducirla más de 40 %; si no, queda en tamaño natural con
+    desplazamiento lateral. Al reducirla se agranda un poco el texto para que siga legible."""
+    def graf(m):
+        previo, w, h, resto, interior = m.group(1) or "", m.group(2), m.group(3), m.group(4), m.group(5)
+        W, H = float(w), float(h)
+        if W < 300:
+            return m.group(0)
+        pad = 50.0 if W > AV else 0.0
+        Wp = W + pad
+        if Wp < AV:
+            t, ajusta = min(AV, Wp * 1.3), True
+        elif Wp <= AV / 0.6 and W <= 1500:
+            t, ajusta = AV, True
+        else:
+            t, ajusta = W, False
+        if not ajusta:
+            pad, Wp = 0.0, W
+        k = t / Wp
+        b = max(1.0, min(1.15, 0.86 / k))
+        if b > 1.0:
+            def texto(mt):
+                tag, f = mt.group(0), float(mt.group(1))
+                px = f * (1 + (b - 1) / 3 if f <= 21 else b)
+                if 'style="' in tag:
+                    return tag.replace('style="', f'style="font-size:{px:.1f}px;', 1)
+                return tag[:-1] + f' style="font-size:{px:.1f}px">'
+            interior = re.sub(r'<text\b[^>]*?font-size="([\d.]+)"[^>]*>', texto, interior)
+        if not ajusta and previo:
+            previo = previo.replace('<div class="rev', '<div class="rev msc', 1)
+        return (f'{previo}<svg viewBox="0 0 {W + pad:g} {H:g}" width="{round(t)}" height="{round(H * t / Wp)}" '
+                f'data-w="{w}" data-h="{h}" data-vb="0 0 {w} {h}"{resto}>{interior}</svg>')
+
+    return re.sub(r'(<div class="rev[^"]*"[^>]*>\s*)?<svg viewBox="0 0 ([\d.]+) ([\d.]+)" width="\2" height="\3"([^>]*)>(.*?)</svg>',
+                  graf, s, flags=re.S)
+
+
 def limpiar(p, i):
     s = p["html"]
+    s = toggles(s)
+    s = graficas(s)
+    s = re.sub(r'(<div class="rev )("[^>]*>\s*<table class="t b an")', r'\1msc sc \2', s)   # tablas de los anexos
     s = re.sub(r'<span class="pg">.*?</span>', "", s, flags=re.S)       # numeración de lámina
     s = s.replace('class="content"', 'class="content" data-m="x"', 1)
     if i == 1:                                                           # resumen: tarjetas en cuadrícula
@@ -89,10 +174,10 @@ for i, p in enumerate(pants):
 # ---------------------------------------------------------------- estilos para el celular
 CSS_MOVIL = r"""
 /* ===================== VERSIÓN PARA CELULAR ===================== */
-:root{--z:.52;--wi:750px;--hh:92px}
-html,body{height:auto;overflow-x:hidden;overflow-y:auto;background:#011F2D;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{cursor:auto!important;padding-top:var(--hh);padding-bottom:34px}
-#mh{position:fixed;left:0;right:0;top:0;z-index:50;background:rgba(2,36,52,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(157,249,255,.2);padding-top:env(safe-area-inset-top)}
+:root{--z:.52;--wi:750px}
+html{height:auto;overflow-x:hidden;overflow-y:auto;background:#011F2D;scroll-padding-top:96px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{height:auto;overflow:visible;background:#011F2D;cursor:auto!important;padding-bottom:34px}
+#mh{position:-webkit-sticky;position:sticky;top:0;z-index:50;background:rgba(2,36,52,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(157,249,255,.2);padding-top:env(safe-area-inset-top)}
 #mh .mt{white-space:nowrap;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 14px 4px;font:600 12px/1 var(--ff);letter-spacing:.14em;text-transform:uppercase;color:var(--ante)}
 #mh .mt span:last-child{color:var(--tx3);letter-spacing:.06em}
 #mnav{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -138,7 +223,9 @@ table.t.b{font-size:24px}table.t.b th{font-size:19px}table.t.b td{padding:7px 12
 table.t td.l,table.t th.l{white-space:nowrap}
 /* interruptores y leyendas */
 .seg{flex-wrap:wrap;flex:none;border-radius:30px;max-width:100%;justify-content:flex-start}
-.seg button,.flp{font-size:26px;padding:20px 24px;white-space:nowrap}
+.seg label,.flp{font-size:26px;padding:20px 24px;white-space:nowrap;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.stb{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.rd{display:none}
 .flp{font-size:24px;padding:14px 22px 14px 16px}
 .chv,.vzt{flex-wrap:wrap}
 .vzt{gap:14px 18px}
@@ -163,11 +250,14 @@ table.t td.l,table.t th.l{white-space:nowrap}
 .cover .fine{position:static;width:auto;font-size:22px;margin-top:12px}
 .cover .hint{display:none}
 svg{overflow:visible}
+svg path:not([data-tip]),svg text:not([data-tip]),svg line:not([data-tip]){pointer-events:none}
 @media (max-height:520px){#mh .mt{display:none}#mnav{padding-top:8px}}
 /* aviso de desplazamiento lateral */
 .m-hint{font:600 21px/1 var(--ff);letter-spacing:.05em;color:var(--ante);display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-10px 0 -14px;opacity:.9}
 .m-hint[hidden]{display:none}
 .m-hint svg{width:30px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* aviso de desplazamiento lateral sin JavaScript (con JavaScript lo reemplaza el aviso con flechas) */
+.rev.msc::before{content:"Desliza a los lados para ver todo";display:block;position:-webkit-sticky;position:sticky;left:0;font:600 21px/1 var(--ff);letter-spacing:.05em;color:var(--ante);padding:0 0 14px;opacity:.9}
 /* bloques de detalle */
 .m-det{margin:18px 4px 0;border:1.5px solid rgba(157,249,255,.2);border-radius:22px;background:rgba(2,30,43,.55);font-size:25px;color:var(--tx2)}
 .m-det summary{list-style:none;cursor:pointer;padding:18px 24px;font:600 22px/1.2 var(--ff);letter-spacing:.08em;text-transform:uppercase;color:var(--ante);display:flex;justify-content:space-between;gap:16px;-webkit-tap-highlight-color:transparent}
@@ -176,10 +266,29 @@ svg{overflow:visible}
 .m-det[open] summary::after{content:"−"}
 .m-detb{padding:0 24px 22px;line-height:1.5}
 .m-detb b{color:var(--tx)}
-@media (hover:none){.hv:hover{filter:none}.seg button:hover,.flp:hover{background:transparent}.seg button.on:hover{background:var(--bess)}.seg.o button.on:hover{background:var(--x)}table.t tr:hover td{background:transparent}}
+@media (hover:none){.hv:hover{filter:none}.seg label:hover,.flp:hover{background:transparent}table.t tr:hover td{background:transparent}}
 #tip{max-width:min(340px,calc(100vw - 20px));font-size:15px}
 @media print{.pant{zoom:.9}#mh{display:none}}
 """
+
+ON_C = "background:var(--bess);color:#022E40;box-shadow:0 0 18px rgba(89,242,255,.45)"
+ON_O = "background:var(--x);color:#2A1204;box-shadow:0 0 18px rgba(252,137,59,.45)"
+css_on = "/* botón activo de cada interruptor (lee el botón de radio marcado) */\n"
+for c, claves in TOGGLES.items():
+    for k, vals in claves.items():
+        if k == "step":                       # los pasos del VTI se marcan con las reglas originales
+            continue
+        for v in vals:
+            color = ON_O if (c == "vd" and k == "mode" and v == "sin") else ON_C
+            css_on += f"#{c}:has(>input.rd-{k}-{v}:checked) label.lb-{k}-{v}{{{color}}}\n"
+# Escala por ancho de pantalla sin JavaScript (con JavaScript se calcula exacto)
+css_z = "/* escala por ancho de pantalla, sin JavaScript */\n"
+for w in range(320, 641, 4):
+    css_z += f"@media (min-width:{w}px){{:root{{--z:{w / 750:.4f}}}}}\n"
+for w in range(641, 981, 8):
+    css_z += f"@media (min-width:{w}px){{:root{{--wi:1240px;--z:{w / 1240:.4f}}}}}\n"
+css_z += "@media (min-width:980px){:root{--wi:1240px;--z:.7903}}\n"
+CSS_MOVIL += css_on + css_z
 
 # ---------------------------------------------------------------- script
 JS = r"""
@@ -202,7 +311,7 @@ function graficas(wi){var av=wi-60;
   s.setAttribute('width',Math.round(t));s.setAttribute('height',Math.round(H*t/Wp));
   /* al reducir la gráfica se agranda un poco el texto (el pequeño menos, para que no se pise) */
   $$('text',s).forEach(function(x){var f=x.dataset.fs||(x.dataset.fs=x.getAttribute('font-size')||'');if(f){var q=parseFloat(f);x.style.fontSize=(q*(q<=21?1+(b-1)/3:b)).toFixed(1)+'px'}})})}
-function avisos(){$$('.rev').forEach(function(r){var h=r.previousElementSibling,con=h&&h.classList.contains('m-hint');
+function avisos(){$$('.rev').forEach(function(r){r.classList.remove('msc');var h=r.previousElementSibling,con=h&&h.classList.contains('m-hint');
   var sc=r.scrollWidth>r.clientWidth+8;r.classList.toggle('sc',sc);
   if(sc&&!con){h=document.createElement('div');h.className='m-hint';h.innerHTML='Desliza o gira el celular '+FLECHAS;r.parentNode.insertBefore(h,r);
    r.addEventListener('scroll',function(){var q=r.previousElementSibling;if(q&&q.classList.contains('m-hint')&&r.scrollLeft>24)q.hidden=true},{passive:true})}
@@ -212,10 +321,11 @@ var pants=$$('.pant'),links=$$('#mnav a');
 function irA(el,suave){var y=el.getBoundingClientRect().top+pageYOffset-mh.offsetHeight-10;scrollTo({top:Math.max(0,y),behavior:suave?'smooth':'auto'})}
 links.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var el=$(a.getAttribute('href'));if(el){irA(el,true);try{history.replaceState(null,'',a.getAttribute('href'))}catch(x){}}})});
 /* animaciones sólo en lo que se ve + marca de la sección activa */
-var pasos={};
 function auto(p,on){$$('[data-auto]',p).forEach(function(el){clearInterval(el._t);if(!on||el.dataset.auto==='0')return;
- if(!el.dataset.step)el.dataset.step='1';var n=+el.dataset.steps||4,ms=+el.dataset.ms||2600;
- el._t=setInterval(function(){el.dataset.step=String((parseInt(el.dataset.step||'1',10)%n)+1)},ms)})}
+ var rs=$$('input[name$="-step"]',el);if(!rs.length)return;var ms=+el.dataset.ms||2600;
+ el._t=setInterval(function(){var i=0;rs.forEach(function(r,j){if(r.checked)i=j});rs[(i+1)%rs.length].checked=true},ms)})}
+/* si la persona elige un paso, el esquema deja de avanzar solo */
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.name&&/-step$/.test(t.name)){var c=t.closest('[data-auto]');if(c){c.dataset.auto='0';clearInterval(c._t)}}});
 if('IntersectionObserver' in window){
  var io=new IntersectionObserver(function(es){es.forEach(function(e){e.target.classList.toggle('vis',e.isIntersecting);auto(e.target,e.isIntersecting)})},{rootMargin:'120px 0px'});
  pants.forEach(function(p){io.observe(p)})}
@@ -226,10 +336,8 @@ function espia(){var ref=mh.offsetHeight+innerHeight*0.3,act=pants[0];
  var s=act.dataset.sec;if(s!==ultima){ultima=s;links.forEach(function(a){var on=a.dataset.sec===s;a.classList.toggle('on',on);if(on){var c=$('#mnav'),l=a.offsetLeft-12;c.scrollTo({left:l,behavior:'smooth'})}})}
  var tot=root.scrollHeight-innerHeight;$('#mprog').style.width=(tot>0?Math.min(100,pageYOffset/tot*100):0)+'%'}
 var raf=0;addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;espia()})},{passive:true});espia();
-/* interruptores, leyendas que filtran y globos de detalle (igual que la presentación) */
-document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-set]');
- if(t){var a=t.dataset.set.split('|'),el=$(a[0]);if(el){el.dataset[a[1]]=a[2];$$('[data-set]',t.parentNode).forEach(function(s){var q=s.dataset.set.split('|');if(q[0]===a[0]&&q[1]===a[1])s.classList.toggle('on',s===t)});
-  if(a[1]==='step'){el.dataset.auto='0';clearInterval(el._t)}t.blur()}}
+/* leyendas que filtran y globos de detalle (igual que la presentación); los interruptores no necesitan script */
+document.addEventListener('click',function(e){
  var fl=e.target.closest&&e.target.closest('[data-flip]');if(fl){var b=fl.dataset.flip.split('|'),el2=$(b[0]);if(el2){el2.dataset[b[1]]=el2.dataset[b[1]]==='0'?'1':'0';fl.classList.toggle('off',el2.dataset[b[1]]==='0');fl.blur()}}
  var tt=e.target.closest&&e.target.closest('[data-tip]');
  if(tt){tipOn=tt;showTip(tt,e.clientX,e.clientY)}else{tipOn=null;tipEl.classList.remove('s')}});
